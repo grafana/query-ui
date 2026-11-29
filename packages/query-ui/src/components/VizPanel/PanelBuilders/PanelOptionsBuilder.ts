@@ -9,6 +9,17 @@ export class PanelOptionsBuilder<TOptions extends object = object> {
     this.setDefaults();
   }
 
+  /**
+   * Creates a builder that starts from a copy of existing options.
+   */
+  public static from<TOptions extends object>(
+    options: DeepPartial<TOptions>,
+  ): PanelOptionsBuilder<TOptions> {
+    const builder = new PanelOptionsBuilder<TOptions>();
+    builder._options = cloneDeep(options);
+    return builder;
+  }
+
   private setDefaults() {
     this._options = this.defaultOptions
       ? cloneDeep(this.defaultOptions())
