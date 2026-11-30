@@ -1,5 +1,9 @@
 import { FieldColorModeId } from '@grafana/data';
-import { GraphGradientMode, StackingMode } from '@grafana/schema';
+import {
+  GraphGradientMode,
+  StackingMode,
+  VisibilityMode,
+} from '@grafana/schema';
 import type {
   FieldConfig,
   Options,
@@ -16,6 +20,7 @@ const classicOptions: Partial<Options> = {
   barRadius: 0.05,
   xField: 'time',
   stacking: StackingMode.None,
+  showValue: VisibilityMode.Never,
 };
 
 const hueOptions: Partial<Options> = {
