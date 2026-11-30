@@ -34,6 +34,30 @@ export class VizConfigBuilder<
   }
 
   /**
+   * Creates a builder that starts from an existing config, such as one of the
+   * `presets`, so you can change it with the builder's methods. The builder
+   * works on a copy, so the original config is left unchanged.
+   *
+   * @example
+   * const cpuGauge = VizConfigBuilder.from(presets.gauge.neon)
+   *   .setUnit('percent')
+   *   .setMin(0)
+   *   .setMax(100)
+   *   .build();
+   */
+  public static from<TOptions extends object, TFieldConfig extends object>(
+    config: VizConfig<TOptions, TFieldConfig>,
+  ): VizConfigBuilder<TOptions, TFieldConfig> {
+    const builder = new VizConfigBuilder<TOptions, TFieldConfig>(
+      config.pluginId,
+      config.pluginVersion,
+    );
+    builder._panelOptionsBuilder = PanelOptionsBuilder.from(config.options);
+    builder._fieldConfigBuilder = FieldConfigBuilder.from(config.fieldConfig);
+    return builder;
+  }
+
+  /**
    * Set color.
    */
   public setColor(color: StandardFieldConfig['color']): this {
