@@ -1,4 +1,5 @@
 import { ComponentType } from 'react';
+import { AnnotationsDemo } from 'components/AnnotationsDemo';
 import { DataSourceVariableDemo } from 'components/DataSourceVariableDemo';
 import { ManySeriesDemo } from 'components/ManySeriesDemo';
 import { PanelGridLayoutDemo } from 'components/PanelGridLayoutDemo';
@@ -26,4 +27,5 @@ export const demos: DemoScenario[] = [
   { route: 'slow-query-demo', label: 'Slow query demo', component: SlowQueryDemo },
   { route: 'many-series-demo', label: 'Many series demo', component: ManySeriesDemo },
   { route: 'tabs-and-sub-pages-demo', label: 'Tabs and sub pages demo', component: TabsAndSubPagesDemo },
+  { route: 'annotations-demo', label: 'Annotations demo', component: AnnotationsDemo },
 ];

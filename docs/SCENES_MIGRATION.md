@@ -21,6 +21,7 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | `VariableValueSelectors`                  | `<VariableValueCombobox name>`, `<AdHocFiltersCombobox>`                  |
 | `SceneTimePicker`, `SceneRefreshPicker`   | `<TimeRangeContextPicker>`, `<TimeRangeRefresh>`                          |
 | `SceneQueryRunner` (`$data`)              | `useDataQuery()`                                                          |
+| `AnnotationsDataLayer`                    | `useAnnotationQuery()` + `applyAnnotations()`                             |
 | `PanelBuilders.stat()` …`.build()`        | `VizConfigBuilders.stat()` …`.build()` + `<VizPanel>`                     |
 | `SceneFlexLayout`, `SceneCSSGridLayout`   | `<GridPanelLayout>`                                                       |
 | `sceneGraph.interpolate()`                | `useInterpolator()`                                                       |
@@ -30,6 +31,8 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | `SceneAppPage` `drilldowns`               | a route with a param, read with `useParams()`                             |
 | `getParentPage` (breadcrumbs)             | `pageNav.parentItem`                                                      |
 | `preserveUrlKeys`                         | handle it yourself for now                                                |
+
+For annotations, refer to [ANNOTATIONS.md](ANNOTATIONS.md).
 
 ## App root
 

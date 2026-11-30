@@ -1,4 +1,5 @@
 export type { AdHocFilterWithLabels } from './filters/filterModel';
+export { applyAnnotations } from './annotations/applyAnnotations';
 export {
   CacheContext,
   CacheProvider,
@@ -32,6 +33,11 @@ export {
 } from './filters/AdhocFiltersVariable';
 export { renderPrometheusLabelFilters } from './filters/utils';
 export { useAdhocFilters } from './hooks/useAdhocFilters';
+export {
+  annotationQueryKey,
+  type AnnotationQueryOptions,
+  useAnnotationQuery,
+} from './hooks/useAnnotationQuery';
 export { useDataQuery } from './hooks/useDataQuery';
 export {
   type DataTransformation,
