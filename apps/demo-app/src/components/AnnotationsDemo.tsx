@@ -1,4 +1,4 @@
-import { AnnotationQuery, DataTransformerConfig } from '@grafana/data';
+import type { AnnotationQuery, DataTransformerConfig } from '@grafana/data';
 import {
   applyAnnotations,
   DataSourceVariable,
