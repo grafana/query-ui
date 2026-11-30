@@ -1,5 +1,5 @@
 import { css } from '@emotion/css';
-import type { ReactNode, RefCallback } from 'react';
+import type { ReactElement, ReactNode, RefCallback } from 'react';
 import { useMeasure } from 'react-use';
 import { LoadingState, type PanelData } from '@grafana/data';
 import { PanelChrome, PanelContextProvider } from '@grafana/ui';
@@ -20,6 +20,16 @@ export interface VizPanelProps {
   data?: PanelData;
   /** Rendered in the panel header, for example buttons. */
   actions?: ReactNode;
+  /**
+   * Content for the panel menu in the header, for example a `VizPanelMenu`.
+   * Pass a function to build fresh content each time the menu opens. The
+   * function itself can't use hooks (it runs outside React's render); if
+   * the content needs hooks, render it with its own component during your
+   * own render and pass the resulting element directly instead.
+   */
+  menu?: ReactElement | (() => ReactElement);
+  /** Shows the menu button all the time, not only on hover. Needs `menu`. */
+  showMenuAlways?: boolean;
 }
 
 export function VizPanel(props: VizPanelProps) {
@@ -60,6 +70,11 @@ export function VizPanel(props: VizPanelProps) {
               height={height}
               loadingState={isLoading ? LoadingState.Loading : undefined}
               actions={props.actions}
+              // PanelChrome only allows showMenuAlways with `collapsible`, which
+              // defaults to false
+              collapsible={false}
+              menu={props.menu}
+              showMenuAlways={props.showMenuAlways}
               onCancelQuery={onCancelQuery}
             >
               {(innerWidth, innerHeight) => (

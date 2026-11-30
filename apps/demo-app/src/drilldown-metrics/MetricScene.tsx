@@ -1,4 +1,5 @@
-import { useInterpolator, VizPanel } from '@grafana/query-ui';
+import type { PanelMenuItem } from '@grafana/data';
+import { useInterpolator, VizPanel, VizPanelMenu } from '@grafana/query-ui';
 import { Stack, Tab, TabsBar } from '@grafana/ui';
 import { useState } from 'react';
 
@@ -19,6 +20,27 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'query-results', label: 'Query results' },
 ];
 
+// A function, so the items are built each time the menu opens, like the Metrics Drilldown panel menu
+function getPanelMenuItems(): PanelMenuItem[] {
+  return [
+    {
+      text: 'Navigation',
+      type: 'group',
+      subMenu: [
+        {
+          text: 'Copy URL',
+          iconClassName: 'copy',
+          onClick: () => void navigator.clipboard.writeText(window.location.href),
+        },
+      ],
+    },
+  ];
+}
+
+function getPanelMenu() {
+  return <VizPanelMenu items={getPanelMenuItems()} />;
+}
+
 /** The view for a single selected metric. */
 export function MetricScene({ metric }: MetricSceneProps) {
   const [dsUid] = useInterpolator('${ds}');
@@ -28,7 +50,7 @@ export function MetricScene({ metric }: MetricSceneProps) {
   return (
     <Stack direction="column" gap={2}>
       <div style={{ height: 300 }}>
-        <VizPanel title={metric} vizConfig={plainTimeSeriesGraph} data={data.data} />
+        <VizPanel title={metric} vizConfig={plainTimeSeriesGraph} data={data.data} menu={getPanelMenu} showMenuAlways />
       </div>
 
       <TabsBar>
