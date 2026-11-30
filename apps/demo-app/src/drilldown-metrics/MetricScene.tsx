@@ -1,5 +1,5 @@
 import type { PanelMenuItem } from '@grafana/data';
-import { useInterpolator, VizPanel } from '@grafana/query-ui';
+import { useInterpolator, VizPanel, VizPanelMenu } from '@grafana/query-ui';
 import { Stack, Tab, TabsBar } from '@grafana/ui';
 import { useState } from 'react';
 
@@ -21,7 +21,7 @@ const TABS: Array<{ id: TabId; label: string }> = [
 ];
 
 // A function, so the items are built each time the menu opens, like the Metrics Drilldown panel menu
-function getPanelMenu(): PanelMenuItem[] {
+function getPanelMenuItems(): PanelMenuItem[] {
   return [
     {
       text: 'Navigation',
@@ -35,6 +35,10 @@ function getPanelMenu(): PanelMenuItem[] {
       ],
     },
   ];
+}
+
+function getPanelMenu() {
+  return <VizPanelMenu items={getPanelMenuItems()} />;
 }
 
 /** The view for a single selected metric. */

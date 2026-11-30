@@ -1,17 +1,12 @@
 import { css } from '@emotion/css';
-import { type ReactNode, type RefCallback, useMemo } from 'react';
+import type { ReactElement, ReactNode, RefCallback } from 'react';
 import { useMeasure } from 'react-use';
-import {
-  LoadingState,
-  type PanelData,
-  type PanelMenuItem,
-} from '@grafana/data';
+import { LoadingState, type PanelData } from '@grafana/data';
 import { PanelChrome, PanelContextProvider } from '@grafana/ui';
 
 import type { VizConfig } from './PanelBuilders/types';
 import { usePanelContextState } from './usePanelContextState';
 import { useVizPanel } from './useVizPanel';
-import { VizPanelMenu } from './VizPanelMenu';
 
 export interface VizPanelProps {
   /** Panel title. Variables like `$var` are interpolated. */
@@ -26,10 +21,13 @@ export interface VizPanelProps {
   /** Rendered in the panel header, for example buttons. */
   actions?: ReactNode;
   /**
-   * Items for the panel menu in the header. Pass a function to build the items
-   * when the menu opens, for labels that change often.
+   * Content for the panel menu in the header, for example a `VizPanelMenu`.
+   * Pass a function to build fresh content each time the menu opens. The
+   * function itself can't use hooks (it runs outside React's render); if
+   * the content needs hooks, render it with its own component during your
+   * own render and pass the resulting element directly instead.
    */
-  menu?: PanelMenuItem[] | (() => PanelMenuItem[]);
+  menu?: ReactElement | (() => ReactElement);
   /** Shows the menu button all the time, not only on hover. Needs `menu`. */
   showMenuAlways?: boolean;
 }
@@ -59,7 +57,6 @@ export function VizPanel(props: VizPanelProps) {
   });
 
   const [ref, { width, height }] = useMeasure<HTMLDivElement>();
-  const panelMenu = usePanelMenu(props.menu);
 
   return (
     <div className={relativeWrapper}>
@@ -76,7 +73,7 @@ export function VizPanel(props: VizPanelProps) {
               // PanelChrome only allows showMenuAlways with `collapsible`, which
               // defaults to false
               collapsible={false}
-              menu={panelMenu}
+              menu={props.menu}
               showMenuAlways={props.showMenuAlways}
               onCancelQuery={onCancelQuery}
             >
@@ -110,21 +107,6 @@ export function VizPanel(props: VizPanelProps) {
       </div>
     </div>
   );
-}
-
-// PanelChrome calls the returned function each time the menu opens, so a
-// function `menu` builds fresh items. Memoized so PanelChrome gets the same
-// function between renders.
-function usePanelMenu(menu: VizPanelProps['menu']) {
-  return useMemo(() => {
-    if (!menu) {
-      return undefined;
-    }
-
-    return () => (
-      <VizPanelMenu items={typeof menu === 'function' ? menu() : menu} />
-    );
-  }, [menu]);
 }
 
 const relativeWrapper = css({

@@ -1,4 +1,4 @@
-import { type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import type { PanelMenuItem } from '@grafana/data';
 import { Menu, type MenuItemProps } from '@grafana/ui';
 

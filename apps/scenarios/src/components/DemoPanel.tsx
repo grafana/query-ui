@@ -1,5 +1,10 @@
 import type { PanelMenuItem } from '@grafana/data';
-import { useDataQuery, VizConfigBuilder, VizPanel } from '@grafana/query-ui';
+import {
+  useDataQuery,
+  VizConfigBuilder,
+  VizPanel,
+  VizPanelMenu,
+} from '@grafana/query-ui';
 
 import {
   FAKE_RANDOM_WALK_DATASOURCE_UID,
@@ -38,7 +43,7 @@ export function DemoPanel({ title, delayMs, menu }: DemoPanelProps) {
       title={title}
       vizConfig={fakeTimeSeriesViz}
       data={data.data}
-      menu={menu}
+      menu={menu && <VizPanelMenu items={menu} />}
       showMenuAlways
     />
   );
