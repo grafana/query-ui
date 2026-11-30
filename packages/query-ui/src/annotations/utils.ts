@@ -43,7 +43,7 @@ export function postProcessQueryResult(
       source: annotation,
       color: stateColor ?? color,
       type: annotation.name,
-      isRegion: Boolean(item.timeEnd && item.time !== item.timeEnd),
+      isRegion: item.timeEnd != null && item.time !== item.timeEnd,
     };
   });
 }
