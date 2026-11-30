@@ -1,0 +1,88 @@
+import type { DataQuery } from '@grafana/schema';
+
+import type { ScriptNode, ScriptQuery } from '../sandbox/api';
+
+/**
+ * Prop readers for values coming out of the sandbox. Each one returns
+ * `undefined` for anything that isn't exactly the expected shape, so a host
+ * component only ever sees values it was written to handle.
+ */
+export type RawProps = Record<string, unknown>;
+
+export function str(value: unknown, maxLength = 500): string | undefined {
+  return typeof value === 'string' ? value.slice(0, maxLength) : undefined;
+}
+
+export function num(value: unknown, min: number, max: number): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return undefined;
+  }
+  return Math.min(max, Math.max(min, value));
+}
+
+export function bool(value: unknown): boolean | undefined {
+  return typeof value === 'boolean' ? value : undefined;
+}
+
+export function oneOf<T extends string>(value: unknown, allowed: readonly T[]): T | undefined {
+  return allowed.includes(value as T) ? (value as T) : undefined;
+}
+
+/** CSS color names and hex values only, so a color can't carry `url()` or other CSS. */
+export function color(value: unknown): string | undefined {
+  const s = str(value, 32);
+  return s && /^(#[0-9a-f]{3,8}|[a-z][a-z-]*)$/i.test(s) ? s : undefined;
+}
+
+export function isFnRef(value: unknown): value is { $fn: string } {
+  return typeof value === 'object' && value !== null && typeof (value as { $fn?: unknown }).$fn === 'string';
+}
+
+export function isNodesRef(value: unknown): value is { $nodes: ScriptNode[] } {
+  return typeof value === 'object' && value !== null && Array.isArray((value as { $nodes?: unknown }).$nodes);
+}
+
+type Primitive = string | number | boolean;
+
+function isPrimitive(value: unknown): value is Primitive {
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+}
+
+/** Copies only allowlisted keys with primitive values. */
+export function pickPrimitives(value: unknown, allowedKeys: readonly string[]): Record<string, Primitive> {
+  const out: Record<string, Primitive> = {};
+  if (typeof value !== 'object' || value === null) {
+    return out;
+  }
+  for (const key of allowedKeys) {
+    const v = (value as RawProps)[key];
+    if (isPrimitive(v)) {
+      out[key] = v;
+    }
+  }
+  return out;
+}
+
+const DEFAULT_DATASOURCE_UID = 'PD8C576611E62080A';
+const MAX_QUERY_JSON = 4000;
+
+/**
+ * Turns a script query into a DataQuery. The script picks the data source and
+ * query fields, and the query runs with the viewer's permissions through the
+ * normal data source path. JSON round-tripping drops anything that isn't data.
+ */
+export function toDataQuery(query: ScriptQuery | undefined): DataQuery | undefined {
+  if (typeof query !== 'object' || query === null) {
+    return undefined;
+  }
+  const json = JSON.stringify(query);
+  if (json.length > MAX_QUERY_JSON) {
+    return undefined;
+  }
+  const { datasource, refId: _refId, ...rest } = JSON.parse(json);
+  return {
+    ...rest,
+    refId: 'A',
+    datasource: { uid: typeof datasource === 'string' ? datasource : DEFAULT_DATASOURCE_UID },
+  };
+}
