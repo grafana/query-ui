@@ -1,5 +1,5 @@
-import { useDataQuery, VizConfigBuilder, VizPanel } from '@grafana/query-ui';
 import type { ReactElement } from 'react';
+import { useDataQuery, VizConfigBuilder, VizPanel } from '@grafana/query-ui';
 
 import {
   FAKE_RANDOM_WALK_DATASOURCE_UID,
