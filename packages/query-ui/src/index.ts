@@ -13,10 +13,6 @@ export { VizConfigBuilder } from './components/VizPanel/PanelBuilders/VizConfigB
 export { VizConfigBuilders } from './components/VizPanel/PanelBuilders/VizConfigBuilders';
 export { VizPanel } from './components/VizPanel/VizPanel';
 export {
-  VizPanelMenu,
-  type VizPanelMenuProps,
-} from './components/VizPanel/VizPanelMenu';
-export {
   AdHocFilterEditor,
   type AdHocFilterEditorProps,
 } from './filters/AdHocFilterEditor';

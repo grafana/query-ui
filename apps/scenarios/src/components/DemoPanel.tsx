@@ -1,10 +1,5 @@
-import type { PanelMenuItem } from '@grafana/data';
-import {
-  useDataQuery,
-  VizConfigBuilder,
-  VizPanel,
-  VizPanelMenu,
-} from '@grafana/query-ui';
+import { useDataQuery, VizConfigBuilder, VizPanel } from '@grafana/query-ui';
+import type { ReactElement } from 'react';
 
 import {
   FAKE_RANDOM_WALK_DATASOURCE_UID,
@@ -20,8 +15,8 @@ export interface DemoPanelProps {
   title: string;
   /** Makes the fake data source hold the response back this long, in milliseconds. */
   delayMs?: number;
-  /** Items for the panel menu. The menu button shows all the time. */
-  menu?: PanelMenuItem[];
+  /** Panel menu content. The menu button shows all the time. */
+  menu?: ReactElement;
 }
 
 /** A single panel backed by the fake random-walk data source, shared across demo pages. */
@@ -43,7 +38,7 @@ export function DemoPanel({ title, delayMs, menu }: DemoPanelProps) {
       title={title}
       vizConfig={fakeTimeSeriesViz}
       data={data.data}
-      menu={menu && <VizPanelMenu items={menu} />}
+      menu={menu}
       showMenuAlways
     />
   );

@@ -1,6 +1,5 @@
-import type { PanelMenuItem } from '@grafana/data';
-import { useInterpolator, VizPanel, VizPanelMenu } from '@grafana/query-ui';
-import { Stack, Tab, TabsBar } from '@grafana/ui';
+import { useInterpolator, VizPanel } from '@grafana/query-ui';
+import { Menu, Stack, Tab, TabsBar } from '@grafana/ui';
 import { useState } from 'react';
 
 import { plainTimeSeriesGraph } from '../components/sharedVisualizations';
@@ -20,25 +19,19 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'query-results', label: 'Query results' },
 ];
 
-// A function, so the items are built each time the menu opens, like the Metrics Drilldown panel menu
-function getPanelMenuItems(): PanelMenuItem[] {
-  return [
-    {
-      text: 'Navigation',
-      type: 'group',
-      subMenu: [
-        {
-          text: 'Copy URL',
-          iconClassName: 'copy',
-          onClick: () => void navigator.clipboard.writeText(window.location.href),
-        },
-      ],
-    },
-  ];
-}
-
 function getPanelMenu() {
-  return <VizPanelMenu items={getPanelMenuItems()} />;
+  return (
+    <Menu>
+      <Menu.Group label="Navigation">
+        <Menu.Item
+          role="menuitem"
+          label="Copy URL"
+          icon="copy"
+          onClick={() => void navigator.clipboard.writeText(window.location.href)}
+        />
+      </Menu.Group>
+    </Menu>
+  );
 }
 
 /** The view for a single selected metric. */

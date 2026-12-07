@@ -21,11 +21,10 @@ export interface VizPanelProps {
   /** Rendered in the panel header, for example buttons. */
   actions?: ReactNode;
   /**
-   * Content for the panel menu in the header, for example a `VizPanelMenu`.
-   * Pass a function to build fresh content each time the menu opens. The
-   * function itself can't use hooks (it runs outside React's render); if
-   * the content needs hooks, render it with its own component during your
-   * own render and pass the resulting element directly instead.
+   * Pass a `Menu` from `@grafana/ui`, for example `menu={<Menu>…</Menu>}`.
+   * To build the menu each time it opens, pass `menu={() => <Menu>…</Menu>}`.
+   * If the menu needs hooks, use them in a component that renders the menu,
+   * not in the callback.
    */
   menu?: ReactElement | (() => ReactElement);
   /** Shows the menu button all the time, not only on hover. Needs `menu`. */

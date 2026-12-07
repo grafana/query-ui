@@ -22,7 +22,7 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | `SceneTimePicker`, `SceneRefreshPicker`   | `<TimeRangeContextPicker>`, `<TimeRangeRefresh>`                           |
 | `SceneQueryRunner` (`$data`)              | `useDataQuery()`                                                           |
 | `PanelBuilders.stat()` …`.build()`        | `VizConfigBuilders.stat()` …`.build()` + `<VizPanel>`                      |
-| `VizPanel` `menu` (`VizPanelMenu`)        | `<VizPanel menu showMenuAlways>`, items as `PanelMenuItem[]` or a function |
+| `VizPanel` `menu` (`VizPanelMenu`)        | `<VizPanel>` with `menu={<Menu>…</Menu>}` or `menu={() => <Menu>…</Menu>}` |
 | `SceneFlexLayout`, `SceneCSSGridLayout`   | `<GridPanelLayout>`                                                        |
 | `sceneGraph.interpolate()`                | `useInterpolator()`                                                        |
 | `sceneGraph.getTimeRange()`               | `useTimeRange()`                                                           |
