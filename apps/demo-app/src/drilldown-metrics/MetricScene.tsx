@@ -1,5 +1,5 @@
 import { useInterpolator, VizPanel } from '@grafana/query-ui';
-import { Stack, Tab, TabsBar } from '@grafana/ui';
+import { Menu, Stack, Tab, TabsBar } from '@grafana/ui';
 import { useState } from 'react';
 
 import { plainTimeSeriesGraph } from '../components/sharedVisualizations';
@@ -19,6 +19,21 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: 'query-results', label: 'Query results' },
 ];
 
+function getPanelMenu() {
+  return (
+    <Menu>
+      <Menu.Group label="Navigation">
+        <Menu.Item
+          role="menuitem"
+          label="Copy URL"
+          icon="copy"
+          onClick={() => void navigator.clipboard.writeText(window.location.href)}
+        />
+      </Menu.Group>
+    </Menu>
+  );
+}
+
 /** The view for a single selected metric. */
 export function MetricScene({ metric }: MetricSceneProps) {
   const [dsUid] = useInterpolator('${ds}');
@@ -28,7 +43,7 @@ export function MetricScene({ metric }: MetricSceneProps) {
   return (
     <Stack direction="column" gap={2}>
       <div style={{ height: 300 }}>
-        <VizPanel title={metric} vizConfig={plainTimeSeriesGraph} data={data.data} />
+        <VizPanel title={metric} vizConfig={plainTimeSeriesGraph} data={data.data} menu={getPanelMenu} showMenuAlways />
       </div>
 
       <TabsBar>

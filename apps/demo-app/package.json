@@ -13,6 +13,7 @@
     "lint:fix": "npm run lint -- --fix && prettier --write --list-different .",
     "e2e": "playwright test",
     "server": "docker compose up --build",
+    "server:down": "docker compose down --remove-orphans",
     "sign": "sign-plugin"
   },
   "author": "Grafana",

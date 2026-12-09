@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { useDataQuery, VizConfigBuilder, VizPanel } from '@grafana/query-ui';
 
 import {
@@ -14,10 +15,12 @@ export interface DemoPanelProps {
   title: string;
   /** Makes the fake data source hold the response back this long, in milliseconds. */
   delayMs?: number;
+  /** Panel menu content. The menu button shows all the time. */
+  menu?: ReactElement;
 }
 
 /** A single panel backed by the fake random-walk data source, shared across demo pages. */
-export function DemoPanel({ title, delayMs }: DemoPanelProps) {
+export function DemoPanel({ title, delayMs, menu }: DemoPanelProps) {
   const data = useDataQuery({
     queries: [
       {
@@ -31,6 +34,12 @@ export function DemoPanel({ title, delayMs }: DemoPanelProps) {
   });
 
   return (
-    <VizPanel title={title} vizConfig={fakeTimeSeriesViz} data={data.data} />
+    <VizPanel
+      title={title}
+      vizConfig={fakeTimeSeriesViz}
+      data={data.data}
+      menu={menu}
+      showMenuAlways
+    />
   );
 }
