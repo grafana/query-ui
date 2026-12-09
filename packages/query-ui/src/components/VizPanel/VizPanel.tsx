@@ -18,7 +18,9 @@ export interface VizPanelProps {
   description?: string;
   vizConfig: VizConfig;
   data?: PanelData;
-  /** Rendered in the panel header, for example buttons. */
+  /** Content beside the title, such as a status badge or a related button. */
+  titleItems?: ReactNode;
+  /** Controls at the right end of the panel header. */
   actions?: ReactNode;
   /**
    * Pass a `Menu` from `@grafana/ui`, for example `menu={<Menu>…</Menu>}`.
@@ -64,6 +66,7 @@ export function VizPanel(props: VizPanelProps) {
           <PanelContextProvider value={panelContext}>
             <PanelChrome
               title={title}
+              titleItems={props.titleItems}
               description={getDescription}
               width={width}
               height={height}

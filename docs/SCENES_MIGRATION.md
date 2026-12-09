@@ -10,27 +10,28 @@ This replaces `SceneApp` as the top-level component. The demo app's root is `app
 
 Scene objects become React components, contexts, and hooks. State lives in React and the URL, not in an object tree.
 
-| Scenes                                    | query-ui                                                                   |
-| ----------------------------------------- | -------------------------------------------------------------------------- |
-| `SceneTimeRange`                          | `TimeRangeContextProvider` (once, at the app root)                         |
-| URL sync (`UrlSyncContextProvider`)       | `UrlStateProvider` (once, at the app root)                                 |
-| `SceneVariableSet` + `DataSourceVariable` | `<DataSourceVariable name pluginId>`, nested around the pages that use it  |
-| `CustomVariable` / `ConstantVariable`     | `<DefineVariable>`                                                         |
-| `QueryVariable`                           | `<QueryVariable>`                                                          |
-| `AdHocFiltersVariable`                    | `<AdhocFiltersProvider datasource>`                                        |
-| `VariableValueSelectors`                  | `<VariableValueCombobox name>`, `<AdHocFiltersCombobox>`                   |
-| `SceneTimePicker`, `SceneRefreshPicker`   | `<TimeRangeContextPicker>`, `<TimeRangeRefresh>`                           |
-| `SceneQueryRunner` (`$data`)              | `useDataQuery()`                                                           |
-| `PanelBuilders.stat()` …`.build()`        | `VizConfigBuilders.stat()` …`.build()` + `<VizPanel>`                      |
-| `VizPanel` `menu` (`VizPanelMenu`)        | `<VizPanel>` with `menu={<Menu>…</Menu>}` or `menu={() => <Menu>…</Menu>}` |
-| `SceneFlexLayout`, `SceneCSSGridLayout`   | `<GridPanelLayout>`                                                        |
-| `sceneGraph.interpolate()`                | `useInterpolator()`                                                        |
-| `sceneGraph.getTimeRange()`               | `useTimeRange()`                                                           |
-| `SceneApp` + `SceneAppPage`               | react-router `<Routes>` + `PluginPage` from `@grafana/runtime`             |
-| `SceneAppPage` `tabs`                     | sibling routes, rendered as `pageNav.children`                             |
-| `SceneAppPage` `drilldowns`               | a route with a param, read with `useParams()`                              |
-| `getParentPage` (breadcrumbs)             | `pageNav.parentItem`                                                       |
-| `preserveUrlKeys`                         | handle it yourself for now                                                 |
+| Scenes                                    | query-ui                                                                              |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| `SceneTimeRange`                          | `TimeRangeContextProvider` (once, at the app root)                                    |
+| URL sync (`UrlSyncContextProvider`)       | `UrlStateProvider` (once, at the app root)                                            |
+| `SceneVariableSet` + `DataSourceVariable` | `<DataSourceVariable name pluginId>`, nested around the pages that use it             |
+| `CustomVariable` / `ConstantVariable`     | `<DefineVariable>`                                                                    |
+| `QueryVariable`                           | `<QueryVariable>`                                                                     |
+| `AdHocFiltersVariable`                    | `<AdhocFiltersProvider datasource>`                                                   |
+| `VariableValueSelectors`                  | `<VariableValueCombobox name>`, `<AdHocFiltersCombobox>`                              |
+| `SceneTimePicker`, `SceneRefreshPicker`   | `<TimeRangeContextPicker>`, `<TimeRangeRefresh>`                                      |
+| `SceneQueryRunner` (`$data`)              | `useDataQuery()`                                                                      |
+| `PanelBuilders.stat()` …`.build()`        | `VizConfigBuilders.stat()` …`.build()` + `<VizPanel>`                                 |
+| `VizPanel` `menu` (`VizPanelMenu`)        | `<VizPanel>` with `menu={<Menu>…</Menu>}` or `menu={() => <Menu>…</Menu>}`            |
+| `VizPanel.state.titleItems`               | `<VizPanel titleItems={<><Badge /><ExploreButton /></>}>` takes JSX beside the title. |
+| `SceneFlexLayout`, `SceneCSSGridLayout`   | `<GridPanelLayout>`                                                                   |
+| `sceneGraph.interpolate()`                | `useInterpolator()`                                                                   |
+| `sceneGraph.getTimeRange()`               | `useTimeRange()`                                                                      |
+| `SceneApp` + `SceneAppPage`               | react-router `<Routes>` + `PluginPage` from `@grafana/runtime`                        |
+| `SceneAppPage` `tabs`                     | sibling routes, rendered as `pageNav.children`                                        |
+| `SceneAppPage` `drilldowns`               | a route with a param, read with `useParams()`                                         |
+| `getParentPage` (breadcrumbs)             | `pageNav.parentItem`                                                                  |
+| `preserveUrlKeys`                         | handle it yourself for now                                                            |
 
 ## App root
 
