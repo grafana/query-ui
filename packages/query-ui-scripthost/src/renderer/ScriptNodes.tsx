@@ -1,18 +1,47 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { isIconName, type ThemeSpacingTokens } from '@grafana/data';
-import { GridPanelLayout, GridPanelLayoutItem, useDataQuery, VizPanel } from '@grafana/query-ui';
-import { Alert, Badge, Box, Button, InlineSwitch, RadioButtonGroup, Stack, Text } from '@grafana/ui';
+import {
+  GridPanelLayout,
+  GridPanelLayoutItem,
+  useDataQuery,
+  VizPanel,
+} from '@grafana/query-ui';
+import {
+  Alert,
+  Badge,
+  Box,
+  Button,
+  InlineSwitch,
+  RadioButtonGroup,
+  Stack,
+  Text,
+} from '@grafana/ui';
 
-import type { ScriptNode } from '../sandbox/api';
-import { bool, isFnRef, isNodesRef, num, oneOf, str, toDataQuery, type RawProps } from './props';
+import type { ScriptNode, ScriptQuery } from '../sandbox/api';
+import {
+  bool,
+  isFnRef,
+  isNodesRef,
+  num,
+  oneOf,
+  str,
+  toDataQuery,
+  type RawProps,
+} from './props';
 import { buildVizConfig, VIZ_CONFIG_PROPS } from './vizConfig';
+
+export type HandlerArg = string | number | boolean | null;
 
 export interface ScriptRuntime {
   /** Calls a script handler. Arguments must be plain data; never pass DOM events or host objects. */
-  invoke(handlerId: string, args: Array<string | number | boolean | null>): void;
+  invoke(handlerId: string, args: HandlerArg[]): void;
+  /** Data source for script queries that don't name one. */
+  defaultDatasourceUid?: string;
 }
 
-export const ScriptRuntimeContext = createContext<ScriptRuntime>({ invoke: () => {} });
+export const ScriptRuntimeContext = createContext<ScriptRuntime>({
+  invoke: () => {},
+});
 
 interface HostProps {
   props: RawProps;
@@ -33,10 +62,16 @@ export function ScriptNodes({ nodes }: { nodes: ScriptNode[] }) {
           return node;
         }
         const key = node.key ?? `${node.type}-${i}`;
-        const Host = Object.hasOwn(HOST_RENDERERS, node.type) ? HOST_RENDERERS[node.type] : undefined;
+        const Host = Object.hasOwn(HOST_RENDERERS, node.type)
+          ? HOST_RENDERERS[node.type]
+          : undefined;
         if (!Host) {
           return (
-            <Alert key={key} severity="error" title={`Unknown component <${node.type.slice(0, 40)}>`}>
+            <Alert
+              key={key}
+              severity="error"
+              title={`Unknown component <${node.type.slice(0, 40)}>`}
+            >
               Scripts can only render components from @grafana/dashboard.
             </Alert>
           );
@@ -51,27 +86,45 @@ export function ScriptNodes({ nodes }: { nodes: ScriptNode[] }) {
   );
 }
 
-function useHandler<A extends Array<string | number | boolean | null>>(ref: unknown) {
+function useHandler<A extends HandlerArg[]>(ref: unknown) {
   const runtime = useContext(ScriptRuntimeContext);
-  return isFnRef(ref) ? (...args: A) => runtime.invoke(ref.$fn, args) : undefined;
+  return isFnRef(ref)
+    ? (...args: A) => runtime.invoke(ref.$fn, args)
+    : undefined;
 }
 
 function nodesProp(value: unknown): ReactNode {
   return isNodesRef(value) ? <ScriptNodes nodes={value.$nodes} /> : undefined;
 }
 
-const SPACING: ThemeSpacingTokens[] = [0, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+const SPACING: ThemeSpacingTokens[] = [
+  0, 0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10,
+];
 
 function spacing(value: unknown): ThemeSpacingTokens | undefined {
-  return SPACING.includes(value as ThemeSpacingTokens) ? (value as ThemeSpacingTokens) : undefined;
+  return SPACING.includes(value as ThemeSpacingTokens)
+    ? (value as ThemeSpacingTokens)
+    : undefined;
 }
 
 function icon(value: unknown) {
   return isIconName(value) ? value : undefined;
 }
 
-const ALIGN = ['flex-start', 'flex-end', 'center', 'baseline', 'stretch'] as const;
-const JUSTIFY = ['flex-start', 'flex-end', 'center', 'space-between', 'space-around'] as const;
+const ALIGN = [
+  'flex-start',
+  'flex-end',
+  'center',
+  'baseline',
+  'stretch',
+] as const;
+const JUSTIFY = [
+  'flex-start',
+  'flex-end',
+  'center',
+  'space-between',
+  'space-around',
+] as const;
 
 function GridHost({ props, children }: HostProps) {
   const columns = num(props.columns, 1, 12);
@@ -126,7 +179,11 @@ function BoxHost({ props, children }: HostProps) {
   return (
     <Box
       padding={spacing(props.padding)}
-      backgroundColor={oneOf(props.background, ['primary', 'secondary', 'canvas'] as const)}
+      backgroundColor={oneOf(props.background, [
+        'primary',
+        'secondary',
+        'canvas',
+      ] as const)}
       borderStyle={oneOf(props.border, ['solid', 'dashed'] as const)}
       borderColor={props.border ? 'weak' : undefined}
       borderRadius={props.border ? 'default' : undefined}
@@ -137,7 +194,16 @@ function BoxHost({ props, children }: HostProps) {
   );
 }
 
-const TEXT_VARIANTS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body', 'bodySmall'] as const;
+const TEXT_VARIANTS = [
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'body',
+  'bodySmall',
+] as const;
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
 
 function TextHost({ props, children }: HostProps) {
@@ -146,7 +212,15 @@ function TextHost({ props, children }: HostProps) {
     <Text
       element={oneOf(variant, HEADINGS) ?? 'span'}
       variant={variant}
-      color={oneOf(props.color, ['primary', 'secondary', 'disabled', 'error', 'success', 'warning', 'info'] as const)}
+      color={oneOf(props.color, [
+        'primary',
+        'secondary',
+        'disabled',
+        'error',
+        'success',
+        'warning',
+        'info',
+      ] as const)}
       weight={oneOf(props.weight, ['regular', 'medium', 'bold'] as const)}
       italic={bool(props.italic)}
     >
@@ -159,7 +233,16 @@ function BadgeHost({ props }: HostProps) {
   return (
     <Badge
       text={str(props.text, 80) ?? ''}
-      color={oneOf(props.color, ['blue', 'red', 'green', 'orange', 'purple', 'darkgrey'] as const) ?? 'blue'}
+      color={
+        oneOf(props.color, [
+          'blue',
+          'red',
+          'green',
+          'orange',
+          'purple',
+          'darkgrey',
+        ] as const) ?? 'blue'
+      }
       icon={icon(props.icon)}
       tooltip={str(props.tooltip)}
     />
@@ -170,7 +253,14 @@ function ButtonHost({ props, children, childCount }: HostProps) {
   const onClick = useHandler(props.onClick);
   return (
     <Button
-      variant={oneOf(props.variant, ['primary', 'secondary', 'destructive', 'success'] as const) ?? 'secondary'}
+      variant={
+        oneOf(props.variant, [
+          'primary',
+          'secondary',
+          'destructive',
+          'success',
+        ] as const) ?? 'secondary'
+      }
       fill={oneOf(props.fill, ['solid', 'outline', 'text'] as const)}
       size={oneOf(props.size, ['sm', 'md', 'lg'] as const) ?? 'sm'}
       icon={icon(props.icon)}
@@ -192,14 +282,29 @@ function RadioButtonGroupHost({ props }: HostProps) {
   const onChange = useHandler<[OptionValue]>(props.onChange);
   const options = Array.isArray(props.options)
     ? props.options.slice(0, 20).flatMap((o: RawProps) => {
-        const value = typeof o?.value === 'string' || typeof o?.value === 'number' ? o.value : undefined;
-        return value === undefined ? [] : [{ value, label: str(o.label, 80) ?? String(value), icon: icon(o.icon) }];
+        const value =
+          typeof o?.value === 'string' || typeof o?.value === 'number'
+            ? o.value
+            : undefined;
+        return value === undefined
+          ? []
+          : [
+              {
+                value,
+                label: str(o.label, 80) ?? String(value),
+                icon: icon(o.icon),
+              },
+            ];
       })
     : [];
   return (
     <RadioButtonGroup<OptionValue>
       options={options}
-      value={typeof props.value === 'string' || typeof props.value === 'number' ? props.value : undefined}
+      value={
+        typeof props.value === 'string' || typeof props.value === 'number'
+          ? props.value
+          : undefined
+      }
       size={oneOf(props.size, ['sm', 'md'] as const) ?? 'sm'}
       onChange={(v) => onChange?.(v)}
     />
@@ -223,7 +328,8 @@ function PanelHost({ props }: HostProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const vizConfig = useMemo(() => buildVizConfig(props), [configKey]);
 
-  const query = toDataQuery(props.query as never);
+  const { defaultDatasourceUid } = useContext(ScriptRuntimeContext);
+  const query = toDataQuery(props.query as ScriptQuery, defaultDatasourceUid);
   const data = useDataQuery({
     queries: query ? [query] : [],
     enabled: Boolean(query),

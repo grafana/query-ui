@@ -20,7 +20,14 @@ export const HOST_COMPONENTS = [
 
 export type HostComponentName = (typeof HOST_COMPONENTS)[number];
 
-export type VizType = 'timeseries' | 'stat' | 'bargauge' | 'gauge' | 'table' | 'piechart' | 'barchart';
+export type VizType =
+  | 'timeseries'
+  | 'stat'
+  | 'bargauge'
+  | 'gauge'
+  | 'table'
+  | 'piechart'
+  | 'barchart';
 
 /** A data query. `datasource` is a data source UID; the rest is passed to the data source as-is. */
 export interface ScriptQuery {

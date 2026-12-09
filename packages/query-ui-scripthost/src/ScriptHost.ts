@@ -1,5 +1,9 @@
-import type { ScriptRuntime } from './renderer/ScriptNodes';
-import type { ScriptHostContext, ScriptQueryResult, ScriptRenderOutput } from './sandbox/api';
+import type { HandlerArg } from './renderer/ScriptNodes';
+import type {
+  ScriptHostContext,
+  ScriptQueryResult,
+  ScriptRenderOutput,
+} from './sandbox/api';
 import { ScriptSandbox, type SandboxLog } from './sandbox/ScriptSandbox';
 
 export interface RenderStats {
@@ -24,7 +28,7 @@ export interface ScriptHostCallbacks {
  * `useSyncExternalStore`. The script renders again after it changes state,
  * when a query result arrives, and when the host context changes.
  */
-export class ScriptHost implements ScriptRuntime {
+export class ScriptHost {
   private sandbox?: ScriptSandbox;
   private generation = 0;
   private renders = 0;
@@ -35,7 +39,7 @@ export class ScriptHost implements ScriptRuntime {
 
   constructor(
     private source: string,
-    private callbacks: ScriptHostCallbacks = {}
+    private callbacks: ScriptHostCallbacks = {},
   ) {}
 
   subscribe = (listener: () => void) => {
@@ -50,7 +54,9 @@ export class ScriptHost implements ScriptRuntime {
     this.renders = 0;
     this.update({ status: 'starting' });
 
-    ScriptSandbox.create(this.source, (level, message) => this.callbacks.onLog?.(level, message))
+    ScriptSandbox.create(this.source, (level, message) =>
+      this.callbacks.onLog?.(level, message),
+    )
       .then((sandbox) => {
         if (generation !== this.generation) {
           sandbox.dispose();
@@ -59,7 +65,11 @@ export class ScriptHost implements ScriptRuntime {
         this.sandbox = sandbox;
         this.render();
       })
-      .catch((e) => generation === this.generation && this.update({ status: 'failed', error: toError(e) }));
+      .catch(
+        (e) =>
+          generation === this.generation &&
+          this.update({ status: 'failed', error: toError(e) }),
+      );
   }
 
   stop() {
@@ -78,7 +88,7 @@ export class ScriptHost implements ScriptRuntime {
     this.render();
   }
 
-  invoke(handlerId: string, args: Array<string | number | boolean | null>) {
+  invoke(handlerId: string, args: HandlerArg[]) {
     this.guard(() => {
       if (this.sandbox?.invoke(handlerId, args)) {
         this.render();
@@ -118,7 +128,11 @@ export class ScriptHost implements ScriptRuntime {
     try {
       fn();
     } catch (e) {
-      this.update({ ...this.snapshot, status: this.snapshot.output ? 'ready' : 'failed', error: toError(e) });
+      this.update({
+        ...this.snapshot,
+        status: this.snapshot.output ? 'ready' : 'failed',
+        error: toError(e),
+      });
     }
   }
 

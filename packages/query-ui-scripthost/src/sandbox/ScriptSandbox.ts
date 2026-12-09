@@ -1,6 +1,14 @@
-import type { QuickJSContext, QuickJSRuntime, QuickJSWASMModule } from 'quickjs-emscripten-core';
+import type {
+  QuickJSContext,
+  QuickJSRuntime,
+  QuickJSWASMModule,
+} from 'quickjs-emscripten-core';
 
-import type { ScriptHostContext, ScriptQueryResult, ScriptRenderOutput } from './api';
+import type {
+  ScriptHostContext,
+  ScriptQueryResult,
+  ScriptRenderOutput,
+} from './api';
 import { PRELUDE } from './prelude';
 
 /** Limits for one sandbox. Each call into the VM gets its own time budget. */
@@ -23,13 +31,16 @@ export const DEFAULT_LIMITS: SandboxLimits = {
 export class ScriptError extends Error {
   constructor(
     message: string,
-    public phase: 'compile' | 'load' | 'render' | 'invoke' | 'query'
+    public phase: 'compile' | 'load' | 'render' | 'invoke' | 'query',
   ) {
     super(message);
   }
 }
 
-export type SandboxLog = (level: 'log' | 'warn' | 'error', message: string) => void;
+export type SandboxLog = (
+  level: 'log' | 'warn' | 'error',
+  message: string,
+) => void;
 
 let modulePromise: Promise<QuickJSWASMModule> | undefined;
 
@@ -42,7 +53,9 @@ function loadQuickJS(): Promise<QuickJSWASMModule> {
   modulePromise ??= Promise.all([
     import('quickjs-emscripten-core'),
     import('@jitl/quickjs-singlefile-browser-release-sync'),
-  ]).then(([core, variant]) => core.newQuickJSWASMModuleFromVariant(variant.default));
+  ]).then(([core, variant]) =>
+    core.newQuickJSWASMModuleFromVariant(variant.default),
+  );
   return modulePromise;
 }
 
@@ -56,7 +69,10 @@ async function compile(source: string): Promise<string> {
       production: true,
     }).code;
   } catch (e) {
-    throw new ScriptError(e instanceof Error ? e.message : String(e), 'compile');
+    throw new ScriptError(
+      e instanceof Error ? e.message : String(e),
+      'compile',
+    );
   }
 }
 
@@ -68,10 +84,14 @@ export class ScriptSandbox {
   private constructor(
     private runtime: QuickJSRuntime,
     private context: QuickJSContext,
-    private limits: SandboxLimits
+    private limits: SandboxLimits,
   ) {}
 
-  static async create(source: string, log: SandboxLog, limits = DEFAULT_LIMITS): Promise<ScriptSandbox> {
+  static async create(
+    source: string,
+    log: SandboxLog,
+    limits = DEFAULT_LIMITS,
+  ): Promise<ScriptSandbox> {
     const [quickjs, code] = await Promise.all([loadQuickJS(), compile(source)]);
 
     const runtime = quickjs.newRuntime();
@@ -81,7 +101,10 @@ export class ScriptSandbox {
 
     const hostLog = context.newFunction('__hostLog', (level, message) => {
       const lvl = context.getString(level);
-      log(lvl === 'warn' || lvl === 'error' ? lvl : 'log', context.getString(message).slice(0, 2000));
+      log(
+        lvl === 'warn' || lvl === 'error' ? lvl : 'log',
+        context.getString(message).slice(0, 2000),
+      );
     });
     context.setProp(context.global, '__hostLog', hostLog);
     hostLog.dispose();
@@ -98,17 +121,34 @@ export class ScriptSandbox {
   }
 
   render(hostContext: ScriptHostContext): ScriptRenderOutput {
-    const json = this.call('__render', [JSON.stringify(hostContext)], this.limits.renderMs, 'render');
+    const json = this.call(
+      '__render',
+      [JSON.stringify(hostContext)],
+      this.limits.renderMs,
+      'render',
+    );
     return JSON.parse(String(json));
   }
 
   /** Calls a handler the script passed as a prop. Returns true when the script changed state. */
   invoke(handlerId: string, args: unknown[]): boolean {
-    return Boolean(this.call('__invoke', [handlerId, JSON.stringify(args)], this.limits.invokeMs, 'invoke'));
+    return Boolean(
+      this.call(
+        '__invoke',
+        [handlerId, JSON.stringify(args)],
+        this.limits.invokeMs,
+        'invoke',
+      ),
+    );
   }
 
   setQueryResult(key: string, result: ScriptQueryResult) {
-    this.call('__setQueryResult', [key, JSON.stringify(result)], this.limits.invokeMs, 'query');
+    this.call(
+      '__setQueryResult',
+      [key, JSON.stringify(result)],
+      this.limits.invokeMs,
+      'query',
+    );
   }
 
   dispose() {
@@ -130,16 +170,29 @@ export class ScriptSandbox {
     }
   }
 
-  private evalWithBudget(code: string, ms: number, phase: ScriptError['phase']) {
-    const result = this.withDeadline(ms, () => this.context.evalCode(code, 'prelude.js'));
+  private evalWithBudget(
+    code: string,
+    ms: number,
+    phase: ScriptError['phase'],
+  ) {
+    const result = this.withDeadline(ms, () =>
+      this.context.evalCode(code, 'prelude.js'),
+    );
     this.unwrap(result, phase, ms);
   }
 
-  private call(name: string, args: string[], ms: number, phase: ScriptError['phase']): unknown {
+  private call(
+    name: string,
+    args: string[],
+    ms: number,
+    phase: ScriptError['phase'],
+  ): unknown {
     const fn = this.context.getProp(this.context.global, name);
     const argHandles = args.map((a) => this.context.newString(a));
     try {
-      const result = this.withDeadline(ms, () => this.context.callFunction(fn, this.context.undefined, ...argHandles));
+      const result = this.withDeadline(ms, () =>
+        this.context.callFunction(fn, this.context.undefined, ...argHandles),
+      );
       return this.unwrap(result, phase, ms);
     } finally {
       fn.dispose();
@@ -147,7 +200,11 @@ export class ScriptSandbox {
     }
   }
 
-  private unwrap(result: ReturnType<QuickJSContext['evalCode']>, phase: ScriptError['phase'], ms: number): unknown {
+  private unwrap(
+    result: ReturnType<QuickJSContext['evalCode']>,
+    phase: ScriptError['phase'],
+    ms: number,
+  ): unknown {
     if (result.error) {
       const err = this.context.dump(result.error);
       result.error.dispose();
@@ -161,7 +218,11 @@ export class ScriptSandbox {
 
 function describeVmError(err: unknown, ms: number): string {
   if (err && typeof err === 'object') {
-    const { name, message, stack } = err as { name?: string; message?: string; stack?: string };
+    const { name, message, stack } = err as {
+      name?: string;
+      message?: string;
+      stack?: string;
+    };
     if (name === 'InternalError' && message === 'interrupted') {
       return `Script ran longer than its ${ms}ms budget and was stopped`;
     }

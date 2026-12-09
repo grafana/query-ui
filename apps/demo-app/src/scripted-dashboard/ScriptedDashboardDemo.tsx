@@ -1,13 +1,13 @@
 import { css } from '@emotion/css';
 import { useCallback, useState } from 'react';
 import type { GrafanaTheme2 } from '@grafana/data';
+import { ScriptedDashboard, type RenderStats } from '@grafana/query-ui-scripthost';
 import { Button, CodeEditor, RadioButtonGroup, Stack, Text, useStyles2 } from '@grafana/ui';
 
 import { PageWrapper } from 'components/PageWrapper';
-import { ScriptedDashboard } from './ScriptedDashboard';
-import type { RenderStats } from './ScriptHost';
-import { serviceHealthScript } from './scripts/serviceHealth';
+import { DATASOURCE_UID } from './scripts/datasource';
 import { escapeAttemptsScript, infiniteLoopScript } from './scripts/sandboxProbes';
+import { serviceHealthScript } from './scripts/serviceHealth';
 
 const SCRIPTS: Record<string, string> = {
   serviceHealth: serviceHealthScript,
@@ -70,7 +70,7 @@ export function ScriptedDashboardDemo() {
 
         <div className={showEditor ? styles.split : undefined}>
           <div className={styles.dashboard}>
-            <ScriptedDashboard source={source} onLog={onLog} onStats={setStats} />
+            <ScriptedDashboard source={source} defaultDatasourceUid={DATASOURCE_UID} onLog={onLog} onStats={setStats} />
           </div>
           {showEditor && (
             <div className={styles.editor}>

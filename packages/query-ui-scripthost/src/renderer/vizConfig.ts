@@ -25,7 +25,14 @@ const ALLOWED_OPTIONS: Record<VizType, readonly string[]> = {
 };
 
 const ALLOWED_CUSTOM: Record<VizType, readonly string[]> = {
-  timeseries: ['fillOpacity', 'lineWidth', 'gradientMode', 'drawStyle', 'showPoints', 'lineInterpolation'],
+  timeseries: [
+    'fillOpacity',
+    'lineWidth',
+    'gradientMode',
+    'drawStyle',
+    'showPoints',
+    'lineInterpolation',
+  ],
   stat: [],
   bargauge: [],
   gauge: [],
@@ -34,7 +41,15 @@ const ALLOWED_CUSTOM: Record<VizType, readonly string[]> = {
   barchart: ['fillOpacity', 'lineWidth'],
 };
 
-const REDUCERS = ['lastNotNull', 'last', 'mean', 'max', 'min', 'sum', 'count'] as const;
+const REDUCERS = [
+  'lastNotNull',
+  'last',
+  'mean',
+  'max',
+  'min',
+  'sum',
+  'count',
+] as const;
 const LEGEND_MODES = ['list', 'table', 'hidden'] as const;
 const STACK_MODES = ['none', 'normal', 'percent'] as const;
 
@@ -56,9 +71,15 @@ export const VIZ_CONFIG_PROPS = [
 
 export function buildVizConfig(props: RawProps): VizConfig {
   const viz = oneOf(props.viz, VIZ_TYPES) ?? 'timeseries';
-  const base = VizConfigBuilders[viz]().build() as VizConfig<Record<string, unknown>, Record<string, unknown>>;
+  const base = VizConfigBuilders[viz]().build() as VizConfig<
+    Record<string, unknown>,
+    Record<string, unknown>
+  >;
 
-  const options: Record<string, unknown> = { ...base.options, ...pickPrimitives(props.options, ALLOWED_OPTIONS[viz]) };
+  const options: Record<string, unknown> = {
+    ...base.options,
+    ...pickPrimitives(props.options, ALLOWED_OPTIONS[viz]),
+  };
   const defaults: Record<string, unknown> = { ...base.fieldConfig.defaults };
   const custom: Record<string, unknown> = {
     ...(defaults.custom as object),
@@ -100,7 +121,10 @@ export function buildVizConfig(props: RawProps): VizConfig {
 
   const reducer = oneOf(props.reducer, REDUCERS);
   if (reducer) {
-    options.reduceOptions = { ...(options.reduceOptions as object), calcs: [reducer] };
+    options.reduceOptions = {
+      ...(options.reduceOptions as object),
+      calcs: [reducer],
+    };
   }
 
   const legend = oneOf(props.legend, LEGEND_MODES);
