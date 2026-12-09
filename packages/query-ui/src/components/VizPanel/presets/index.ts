@@ -9,7 +9,7 @@ import { timeseriesPresets } from './timeseries';
  * presets Grafana offers in the panel editor's visualization picker, and can
  * be passed straight to `VizPanel`'s `vizConfig` prop.
  */
-export const presets = {
+export const vizConfigPresets = {
   timeseries: timeseriesPresets,
   barchart: barchartPresets,
   bargauge: bargaugePresets,

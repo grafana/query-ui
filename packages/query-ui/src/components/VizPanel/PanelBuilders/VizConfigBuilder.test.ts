@@ -1,18 +1,18 @@
 import { cloneDeep } from 'lodash';
 import { FieldMatcherID } from '@grafana/data';
 
-import { presets } from '../presets';
+import { vizConfigPresets } from '../presets';
 import { VizConfigBuilder } from './VizConfigBuilder';
 
 describe('VizConfigBuilder.from', () => {
   it('builds a config equal to the source when nothing is changed', () => {
-    const preset = presets.gauge.neon;
+    const preset = vizConfigPresets.gauge.neon;
 
     expect(VizConfigBuilder.from(preset).build()).toEqual(preset);
   });
 
   it('applies standard field config changes on top of the preset', () => {
-    const preset = presets.gauge.neon;
+    const preset = vizConfigPresets.gauge.neon;
 
     const config = VizConfigBuilder.from(preset)
       .setUnit('percent')
@@ -30,7 +30,7 @@ describe('VizConfigBuilder.from', () => {
   });
 
   it('merges custom field config and options into the preset values', () => {
-    const preset = presets.timeseries.stackedLines;
+    const preset = vizConfigPresets.timeseries.stackedLines;
 
     const config = VizConfigBuilder.from(preset)
       .setCustomFieldConfig('lineWidth', 4)
@@ -45,7 +45,7 @@ describe('VizConfigBuilder.from', () => {
   });
 
   it('leaves the source config unchanged', () => {
-    const preset = presets.timeseries.stackedLines;
+    const preset = vizConfigPresets.timeseries.stackedLines;
     const original = cloneDeep(preset);
 
     VizConfigBuilder.from(preset)
@@ -61,7 +61,7 @@ describe('VizConfigBuilder.from', () => {
   });
 
   it('keeps the source overrides and appends new ones', () => {
-    const source = VizConfigBuilder.from(presets.stat.list)
+    const source = VizConfigBuilder.from(vizConfigPresets.stat.list)
       .setOverrides((b) => b.matchFieldsWithName('cpu').overrideUnit('percent'))
       .build();
 

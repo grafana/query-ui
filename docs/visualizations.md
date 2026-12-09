@@ -33,7 +33,7 @@ You can get a `VizConfig` in three ways:
 
 | Source                                              | Use when                                                         |
 | --------------------------------------------------- | ---------------------------------------------------------------- |
-| [`presets`](#presets)                               | A preset already looks the way you want.                         |
+| [`vizConfigPresets`](#presets)                      | A preset already looks the way you want.                         |
 | [`VizConfigBuilder.from(preset)`](#extend-a-preset) | You want a preset's look with your own unit, min, max or colors. |
 | [`VizConfigBuilders`](#build-a-config-from-scratch) | No preset is close, or you need a plugin that has no presets.    |
 
@@ -41,21 +41,21 @@ Options and field config you leave out get the plugin's defaults when the panel 
 
 ## Presets
 
-`presets` holds ready-made configs, grouped by panel plugin. They match the presets Grafana offers in the panel editor's visualization picker. Pass one straight to `VizPanel`:
+`vizConfigPresets` holds ready-made configs, grouped by panel plugin. They match the presets Grafana offers in the panel editor's visualization picker. Pass one straight to `VizPanel`:
 
 ```tsx
-import { presets, VizPanel } from '@grafana/query-ui';
+import { vizConfigPresets, VizPanel } from '@grafana/query-ui';
 
-<VizPanel title="CPU" vizConfig={presets.gauge.neon} data={data} />;
+<VizPanel title="CPU" vizConfig={vizConfigPresets.gauge.neon} data={data} />;
 ```
 
-Each preset is a plain object, typed with the plugin's options and field config, so `presets.<PLUGIN>.` autocompletes the preset names. Treat presets as read-only: they're shared by every panel that uses them. To change one, [extend it](#extend-a-preset).
+Each preset is a plain object, typed with the plugin's options and field config, so `vizConfigPresets.<PLUGIN>.` autocompletes the preset names. Treat presets as read-only: they're shared by every panel that uses them. To change one, [extend it](#extend-a-preset).
 
 To see every preset rendered with test data, open the **Visualization presets demo** page in the demo app.
 
 ### Time series
 
-`presets.timeseries`. Single-series presets suit one series; multi-series presets need two or more. Bar styles read best with few data points (about 30 or fewer).
+`vizConfigPresets.timeseries`. Single-series presets suit one series; multi-series presets need two or more. Bar styles read best with few data points (about 30 or fewer).
 
 | Preset            | Description                                           | Data          |
 | ----------------- | ----------------------------------------------------- | ------------- |
@@ -75,7 +75,7 @@ To see every preset rendered with test data, open the **Visualization presets de
 
 ### Bar chart
 
-`presets.barchart`. The presets use the `time` field as the x axis, and join multiple series on it.
+`vizConfigPresets.barchart`. The presets use the `time` field as the x axis, and join multiple series on it.
 
 | Preset                  | Description                                                                  |
 | ----------------------- | ---------------------------------------------------------------------------- |
@@ -86,7 +86,7 @@ To see every preset rendered with test data, open the **Visualization presets de
 
 ### Bar gauge
 
-`presets.bargauge`. Each series shows its last non-null value as one bar.
+`vizConfigPresets.bargauge`. Each series shows its last non-null value as one bar.
 
 | Preset             | Description                                       |
 | ------------------ | ------------------------------------------------- |
@@ -99,7 +99,7 @@ To see every preset rendered with test data, open the **Visualization presets de
 
 ### Gauge
 
-`presets.gauge`. Each series shows as one gauge with a sparkline.
+`vizConfigPresets.gauge`. Each series shows as one gauge with a sparkline.
 
 | Preset          | Description                                            |
 | --------------- | ------------------------------------------------------ |
@@ -114,7 +114,7 @@ The threshold presets use percentage thresholds (yellow from 60%, red from 80%).
 
 ### Stat
 
-`presets.stat`. The horizontal presets suit a few series, shown in rows.
+`vizConfigPresets.stat`. The horizontal presets suit a few series, shown in rows.
 
 | Preset                              | Description                                                   |
 | ----------------------------------- | ------------------------------------------------------------- |
@@ -132,9 +132,9 @@ The threshold presets use percentage thresholds (yellow from 60%, red from 80%).
 `VizConfigBuilder.from(vizConfig)` starts a builder from an existing config, so you can change a preset with the builder's methods and call `build()` for a new `VizConfig`:
 
 ```tsx
-import { presets, VizConfigBuilder } from '@grafana/query-ui';
+import { vizConfigPresets, VizConfigBuilder } from '@grafana/query-ui';
 
-const cpuGauge = VizConfigBuilder.from(presets.gauge.neon)
+const cpuGauge = VizConfigBuilder.from(vizConfigPresets.gauge.neon)
   .setUnit('percent')
   .setMin(0)
   .setMax(100)
@@ -154,7 +154,7 @@ The builder works on a copy, so the preset itself stays unchanged. It keeps the 
 A fuller example, with a thicker line, a hidden legend, and an override for one series:
 
 ```tsx
-const latency = VizConfigBuilder.from(presets.timeseries.stackedLines)
+const latency = VizConfigBuilder.from(vizConfigPresets.timeseries.stackedLines)
   .setUnit('ms')
   .setCustomFieldConfig('lineWidth', 3)
   .setOption('legend', { showLegend: false })
@@ -191,7 +191,7 @@ It has the same methods as `VizConfigBuilder.from`.
 `VizPanel` renders a visualization inside the standard Grafana panel chrome, with a header, loading indicator and cancel button. It fills its parent, so give the parent a size.
 
 ```tsx
-import { presets, useDataQuery, VizPanel } from '@grafana/query-ui';
+import { vizConfigPresets, useDataQuery, VizPanel } from '@grafana/query-ui';
 
 function RequestsPanel() {
   const { data } = useDataQuery({
@@ -209,7 +209,7 @@ function RequestsPanel() {
       <VizPanel
         title="Requests for $service"
         description="Request rate per **pod**"
-        vizConfig={presets.timeseries.lineFill}
+        vizConfig={vizConfigPresets.timeseries.lineFill}
         data={data}
       />
     </div>
@@ -233,11 +233,17 @@ function RequestsPanel() {
 
 ```tsx
 import { getAppEvents } from '@grafana/runtime';
-import { presets, useVizPanel, VizConfigBuilder } from '@grafana/query-ui';
+import {
+  vizConfigPresets,
+  useVizPanel,
+  VizConfigBuilder,
+} from '@grafana/query-ui';
 import type { PanelData } from '@grafana/data';
 import { BigValueTextMode } from '@grafana/schema';
 
-const sparkline = VizConfigBuilder.from(presets.stat.thresholdValueSparkline)
+const sparkline = VizConfigBuilder.from(
+  vizConfigPresets.stat.thresholdValueSparkline,
+)
   .setOption('textMode', BigValueTextMode.None)
   .build();
 

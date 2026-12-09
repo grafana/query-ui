@@ -35,11 +35,11 @@ export class VizConfigBuilder<
 
   /**
    * Creates a builder that starts from an existing config, such as one of the
-   * `presets`, so you can change it with the builder's methods. The builder
+   * `vizConfigPresets`, so you can change it with the builder's methods. The builder
    * works on a copy, so the original config is left unchanged.
    *
    * @example
-   * const cpuGauge = VizConfigBuilder.from(presets.gauge.neon)
+   * const cpuGauge = VizConfigBuilder.from(vizConfigPresets.gauge.neon)
    *   .setUnit('percent')
    *   .setMin(0)
    *   .setMax(100)

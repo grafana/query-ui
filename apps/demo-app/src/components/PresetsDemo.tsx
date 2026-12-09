@@ -1,5 +1,12 @@
 import { ThresholdsMode } from '@grafana/data';
-import { GridPanelLayout, presets, useDataQuery, type VizConfig, VizConfigBuilder, VizPanel } from '@grafana/query-ui';
+import {
+  GridPanelLayout,
+  vizConfigPresets,
+  useDataQuery,
+  type VizConfig,
+  VizConfigBuilder,
+  VizPanel,
+} from '@grafana/query-ui';
 import { Stack, Text } from '@grafana/ui';
 
 import { PageWrapper } from './PageWrapper';
@@ -17,7 +24,7 @@ const fewSeries: DataShape = { seriesCount: 3, maxDataPoints: 50 };
 const barchartData: DataShape = { seriesCount: 3, maxDataPoints: 12 };
 
 interface PresetGroup {
-  key: keyof typeof presets;
+  key: keyof typeof vizConfigPresets;
   title: string;
   /** Minimum panel width in pixels. */
   minWidth: number;
@@ -68,27 +75,31 @@ interface ExtendedPreset {
 /** Presets changed with `VizConfigBuilder.from`, the way a library consumer would adapt one to their data. */
 const extendedPresets: ExtendedPreset[] = [
   {
-    title: 'presets.gauge.neon as a 0 to 100 percent gauge',
-    code: "VizConfigBuilder.from(presets.gauge.neon).setUnit('percent').setMin(0).setMax(100)",
-    vizConfig: VizConfigBuilder.from(presets.gauge.neon).setUnit('percent').setMin(0).setMax(100).build(),
+    title: 'vizConfigPresets.gauge.neon as a 0 to 100 percent gauge',
+    code: "VizConfigBuilder.from(vizConfigPresets.gauge.neon).setUnit('percent').setMin(0).setMax(100)",
+    vizConfig: VizConfigBuilder.from(vizConfigPresets.gauge.neon).setUnit('percent').setMin(0).setMax(100).build(),
     data: single,
   },
   {
-    title: 'presets.bargauge.gradient as a 0 to 100 percent bar gauge',
-    code: "VizConfigBuilder.from(presets.bargauge.gradient).setUnit('percent').setMin(0).setMax(100)",
-    vizConfig: VizConfigBuilder.from(presets.bargauge.gradient).setUnit('percent').setMin(0).setMax(100).build(),
+    title: 'vizConfigPresets.bargauge.gradient as a 0 to 100 percent bar gauge',
+    code: "VizConfigBuilder.from(vizConfigPresets.bargauge.gradient).setUnit('percent').setMin(0).setMax(100)",
+    vizConfig: VizConfigBuilder.from(vizConfigPresets.bargauge.gradient)
+      .setUnit('percent')
+      .setMin(0)
+      .setMax(100)
+      .build(),
     data: fewSeries,
   },
   {
-    title: 'presets.timeseries.lineFill in milliseconds',
-    code: "VizConfigBuilder.from(presets.timeseries.lineFill).setUnit('ms').setDecimals(0)",
-    vizConfig: VizConfigBuilder.from(presets.timeseries.lineFill).setUnit('ms').setDecimals(0).build(),
+    title: 'vizConfigPresets.timeseries.lineFill in milliseconds',
+    code: "VizConfigBuilder.from(vizConfigPresets.timeseries.lineFill).setUnit('ms').setDecimals(0)",
+    vizConfig: VizConfigBuilder.from(vizConfigPresets.timeseries.lineFill).setUnit('ms').setDecimals(0).build(),
     data: single,
   },
   {
-    title: 'presets.stat.thresholdBackgroundSparkline with custom thresholds',
-    code: "VizConfigBuilder.from(presets.stat.thresholdBackgroundSparkline).setUnit('reqps').setThresholds({ ... })",
-    vizConfig: VizConfigBuilder.from(presets.stat.thresholdBackgroundSparkline)
+    title: 'vizConfigPresets.stat.thresholdBackgroundSparkline with custom thresholds',
+    code: "VizConfigBuilder.from(vizConfigPresets.stat.thresholdBackgroundSparkline).setUnit('reqps').setThresholds({ ... })",
+    vizConfig: VizConfigBuilder.from(vizConfigPresets.stat.thresholdBackgroundSparkline)
       .setUnit('reqps')
       .setThresholds({
         mode: ThresholdsMode.Absolute,
@@ -102,7 +113,7 @@ const extendedPresets: ExtendedPreset[] = [
   },
 ];
 
-/** Every preset exported from `presets`, grouped by visualization. */
+/** Every preset exported from `vizConfigPresets`, grouped by visualization. */
 export function PresetsDemo() {
   return (
     <PageWrapper title="Visualization presets demo">
@@ -117,10 +128,10 @@ export function PresetsDemo() {
               autoRows="260px"
               isLazy
             >
-              {Object.entries<VizConfig>(presets[group.key]).map(([key, vizConfig]) => (
+              {Object.entries<VizConfig>(vizConfigPresets[group.key]).map(([key, vizConfig]) => (
                 <PresetPanel
                   key={key}
-                  title={`presets.${group.key}.${key}`}
+                  title={`vizConfigPresets.${group.key}.${key}`}
                   vizConfig={vizConfig}
                   data={group.dataFor(key)}
                 />
