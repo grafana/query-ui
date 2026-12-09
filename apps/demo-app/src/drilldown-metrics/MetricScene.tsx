@@ -43,7 +43,20 @@ export function MetricScene({ metric }: MetricSceneProps) {
   return (
     <Stack direction="column" gap={2}>
       <div style={{ height: 300 }}>
-        <VizPanel title={metric} vizConfig={plainTimeSeriesGraph} data={data.data} menu={getPanelMenu} showMenuAlways />
+        <VizPanel
+          title={metric}
+          titleItems={
+            metric.endsWith('_bucket') ? (
+              <span>
+                <em>95th percentile</em>
+              </span>
+            ) : undefined
+          }
+          vizConfig={plainTimeSeriesGraph}
+          data={data.data}
+          menu={getPanelMenu}
+          showMenuAlways
+        />
       </div>
 
       <TabsBar>
