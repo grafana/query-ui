@@ -1,9 +1,9 @@
 import type { AnnotationQuery, DataTransformerConfig } from '@grafana/data';
 import {
-  applyAnnotations,
   DataSourceVariable,
   GridPanelLayout,
   useAnnotationQuery,
+  useApplyAnnotations,
   useDataQuery,
   useDataTransformer,
   useInterpolator,
@@ -20,7 +20,7 @@ import { plainTimeSeriesGraph } from './sharedVisualizations';
  * Mirrors the annotations demo of the grafana/scenes demo app. Scenes attaches
  * annotation layers to a scene, a panel, or a query runner. Here each panel
  * calls `useAnnotationQuery` for the annotations it shows and merges them into
- * its data with `applyAnnotations`. Panels that run the same annotation query
+ * its data with `useApplyAnnotations`. Panels that run the same annotation query
  * share one request, so the global annotations run once for the whole page.
  */
 export function AnnotationsDemo() {
@@ -54,7 +54,7 @@ interface GlobalAnnotationsProps {
 function GlobalAnnotationsPanel({ globalEnabled }: GlobalAnnotationsProps) {
   const data = useTestDataQuery({ scenarioId: 'slow_query', stringInput: '5s' });
   const global = useTestAnnotations(globalAnnotation, globalEnabled);
-  const panelData = useMemo(() => applyAnnotations(data, global), [data, global]);
+  const panelData = useApplyAnnotations(data, global);
 
   return (
     <VizPanel
@@ -70,7 +70,7 @@ function LocalAnnotationsPanel() {
   const [enabled, setEnabled] = useState(true);
   const data = useTestDataQuery({ scenarioId: 'random_walk' });
   const local = useTestAnnotations(localAnnotation, enabled);
-  const panelData = useMemo(() => applyAnnotations(data, local), [data, local]);
+  const panelData = useApplyAnnotations(data, local);
 
   return (
     <VizPanel
@@ -88,7 +88,7 @@ function CombinedAnnotationsPanel({ globalEnabled }: GlobalAnnotationsProps) {
   const data = useTestDataQuery({ scenarioId: 'random_walk' });
   const global = useTestAnnotations(globalAnnotation, globalEnabled);
   const independent = useTestAnnotations(independentAnnotation, enabled);
-  const panelData = useMemo(() => applyAnnotations(data, global, independent), [data, global, independent]);
+  const panelData = useApplyAnnotations(data, global, independent);
 
   return (
     <VizPanel
@@ -105,7 +105,7 @@ function TransformedGlobalAnnotationsPanel({ globalEnabled }: GlobalAnnotationsP
   const transformed = useDataTransformer(multiplyBy2, data);
   const global = useTestAnnotations(globalAnnotation, globalEnabled);
   // Annotations go in after the transformation, so a new set of them doesn't run it again.
-  const panelData = useMemo(() => applyAnnotations(transformed, global), [transformed, global]);
+  const panelData = useApplyAnnotations(transformed, global);
 
   return <VizPanel title="Transformed data and global annotations" vizConfig={plainTimeSeriesGraph} data={panelData} />;
 }
@@ -116,7 +116,7 @@ function TransformedLocalAnnotationsPanel({ globalEnabled }: GlobalAnnotationsPr
   const transformed = useDataTransformer(multiplyBy5, data);
   const global = useTestAnnotations(globalAnnotation, globalEnabled);
   const local = useTestAnnotations(transformedLocalAnnotation, enabled);
-  const panelData = useMemo(() => applyAnnotations(transformed, global, local), [transformed, global, local]);
+  const panelData = useApplyAnnotations(transformed, global, local);
 
   return (
     <VizPanel

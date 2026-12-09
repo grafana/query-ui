@@ -4,23 +4,23 @@ This page covers how to run annotation queries with `@grafana/query-ui` and show
 
 Two exports do the work:
 
-| Export               | Use it to                                                                       |
-| -------------------- | ------------------------------------------------------------------------------- |
-| `useAnnotationQuery` | Run an annotation query for the current time range and get its events.          |
-| `applyAnnotations`   | Add the events from one or more annotation queries to the data a panel renders. |
+| Export                | Use it to                                                                       |
+| --------------------- | ------------------------------------------------------------------------------- |
+| `useAnnotationQuery`  | Run an annotation query for the current time range and get its events.          |
+| `useApplyAnnotations` | Add the events from one or more annotation queries to the data a panel renders. |
+| `applyAnnotations`    | The same, as a plain function for use outside components.                       |
 
 For a working example, refer to the annotations demo in `apps/demo-app/src/components/AnnotationsDemo.tsx`. The demo app serves it at `/a/query-ui-demo-app/annotations-demo`.
 
 ## Show annotations on a panel
 
-Run the data query and the annotation query side by side, then merge them with `applyAnnotations` before passing the data to `VizPanel`:
+Run the data query and the annotation query side by side, then merge them with `useApplyAnnotations` before passing the data to `VizPanel`:
 
 ```tsx
-import { useMemo } from 'react';
 import type { AnnotationQuery } from '@grafana/data';
 import {
-  applyAnnotations,
   useAnnotationQuery,
+  useApplyAnnotations,
   useDataQuery,
   VizPanel,
 } from '@grafana/query-ui';
@@ -39,10 +39,7 @@ function RequestsPanel() {
   });
   const annotations = useAnnotationQuery({ query: deploys });
 
-  const panelData = useMemo(
-    () => applyAnnotations(data, annotations.data),
-    [data, annotations.data],
-  );
+  const panelData = useApplyAnnotations(data, annotations.data);
 
   return (
     <VizPanel title="Requests" vizConfig={timeseriesConfig} data={panelData} />
@@ -50,7 +47,9 @@ function RequestsPanel() {
 }
 ```
 
-You should wrap `applyAnnotations` in `useMemo`. It returns a new object whenever it adds annotations, and a new object on every render makes the panel process its data again on every render.
+`useApplyAnnotations` wraps `applyAnnotations` in `useMemo`. It returns the same object until `data` or an annotation result changes. A new object on every render would make the panel process its data again on every render.
+
+Outside components, call `applyAnnotations(data, ...results)` directly. It returns a new object whenever it adds annotations, so memoize it yourself if you use it in a render path.
 
 Panels that draw annotations, such as time series, read them from `data.annotations` and draw a marker for each event.
 
@@ -91,23 +90,20 @@ This is how page-wide annotations work, the ones Scenes attaches to the whole sc
 
 ## Combine several annotation queries
 
-`applyAnnotations` takes any number of annotation results after the data. It adds their events after the annotations the data has already, and skips results that are `undefined`:
+`useApplyAnnotations` takes any number of annotation results after the data. It adds their events after the annotations the data has already, and skips results that are `undefined`:
 
 ```tsx
 const global = useAnnotationQuery({ query: deploys });
 const local = useAnnotationQuery({ query: incidents });
 
-const panelData = useMemo(
-  () => applyAnnotations(data, global.data, local.data),
-  [data, global.data, local.data],
-);
+const panelData = useApplyAnnotations(data, global.data, local.data);
 ```
 
-When no result has annotations to add, `applyAnnotations` returns `data` itself.
+When no result has annotations to add, `useApplyAnnotations` returns `data` itself.
 
 ## Toggle annotations on and off
 
-Pass `enabled: false` to hide a query's annotations. A disabled query returns `undefined` as its `data`, so `applyAnnotations` skips it and its markers leave the panel. Turning it back on shows the cached result, if there is one, and refetches it when it's stale.
+Pass `enabled: false` to hide a query's annotations. A disabled query returns `undefined` as its `data`, so `useApplyAnnotations` skips it and its markers leave the panel. Turning it back on shows the cached result, if there is one, and refetches it when it's stale.
 
 ```tsx
 const [showDeploys, setShowDeploys] = useState(true);
@@ -133,10 +129,7 @@ const { data } = useDataQuery({ queries });
 const transformed = useDataTransformer(transformations, data);
 const annotations = useAnnotationQuery({ query: deploys });
 
-const panelData = useMemo(
-  () => applyAnnotations(transformed, annotations.data),
-  [transformed, annotations.data],
-);
+const panelData = useApplyAnnotations(transformed, annotations.data);
 ```
 
 The transformer runs again whenever the annotations of its input change. Applying the annotations first would run every transformation again each time an annotation query returns.
@@ -184,7 +177,7 @@ Scenes runs annotation queries in `AnnotationsDataLayer` objects, attached to a 
 | ------------------------------------------------------------ | ---------------------------------------------------------------- |
 | `new dataLayers.AnnotationsDataLayer({ query })`             | `useAnnotationQuery({ query })`                                  |
 | `SceneDataLayerSet` on the scene, for every panel            | The same `useAnnotationQuery` call in each panel                 |
-| A layer set on the `SceneQueryRunner` or the panel's `$data` | `applyAnnotations(data, global.data, local.data)`                |
+| A layer set on the `SceneQueryRunner` or the panel's `$data` | `useApplyAnnotations(data, global.data, local.data)`             |
 | The layer's `isEnabled` state                                | The hook's `enabled` option                                      |
 | `SceneDataLayerControls`                                     | Your own switch, for example `InlineSwitch`, that sets `enabled` |
 

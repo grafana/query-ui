@@ -156,7 +156,7 @@ It returns a TanStack `UseQueryResult<PanelData>`. The hook:
 
 `useDataQuery` doesn't interpolate queries itself yet. Interpolate them with `useInterpolator` first, as in the example.
 
-To show annotations on panels, run an annotation query with `useAnnotationQuery` and merge its result into the panel data with `applyAnnotations`. Refer to [ANNOTATIONS.md](ANNOTATIONS.md).
+To show annotations on panels, run an annotation query with `useAnnotationQuery` and merge its result into the panel data with `useApplyAnnotations`. Refer to [ANNOTATIONS.md](ANNOTATIONS.md).
 
 ### Visualizations and panels
 

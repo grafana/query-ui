@@ -38,6 +38,7 @@ export {
   type AnnotationQueryOptions,
   useAnnotationQuery,
 } from './hooks/useAnnotationQuery';
+export { useApplyAnnotations } from './hooks/useApplyAnnotations';
 export { useDataQuery } from './hooks/useDataQuery';
 export {
   type DataTransformation,

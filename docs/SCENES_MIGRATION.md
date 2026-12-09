@@ -21,7 +21,7 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | `VariableValueSelectors`                  | `<VariableValueCombobox name>`, `<AdHocFiltersCombobox>`                   |
 | `SceneTimePicker`, `SceneRefreshPicker`   | `<TimeRangeContextPicker>`, `<TimeRangeRefresh>`                           |
 | `SceneQueryRunner` (`$data`)              | `useDataQuery()`                                                           |
-| `AnnotationsDataLayer`                    | `useAnnotationQuery()` + `applyAnnotations()`                              |
+| `AnnotationsDataLayer`                    | `useAnnotationQuery()` + `useApplyAnnotations()`                           |
 | `PanelBuilders.stat()` …`.build()`        | `VizConfigBuilders.stat()` …`.build()` + `<VizPanel>`                      |
 | `VizPanel` `menu` (`VizPanelMenu`)        | `<VizPanel>` with `menu={<Menu>…</Menu>}` or `menu={() => <Menu>…</Menu>}` |
 | `SceneFlexLayout`, `SceneCSSGridLayout`   | `<GridPanelLayout>`                                                        |
