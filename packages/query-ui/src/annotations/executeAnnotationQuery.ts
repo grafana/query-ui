@@ -3,6 +3,7 @@ import {
   type AnnotationEvent,
   type AnnotationQuery,
   CoreApp,
+  type DataQueryError,
   type DataQueryRequest,
   type DataSourceApi,
   DataTopic,
@@ -22,6 +23,8 @@ import {
 export interface AnnotationQueryResults {
   state: LoadingState;
   events: AnnotationEvent[];
+  /** Errors the data source reported in its response. */
+  errors?: DataQueryError[];
 }
 
 export interface ExecuteAnnotationQueryOptions {
@@ -123,7 +126,11 @@ export function executeAnnotationQuery({
         : panelData.annotations;
 
       if (!data?.length) {
-        return of({ state: panelData.state, events: [] });
+        return of({
+          state: panelData.state,
+          events: [],
+          errors: panelData.errors,
+        });
       }
 
       for (const frame of data) {
@@ -133,7 +140,11 @@ export function executeAnnotationQuery({
       }
 
       return processor.processEvents!(annotation, data).pipe(
-        map((events) => ({ state: panelData.state, events: events ?? [] })),
+        map((events) => ({
+          state: panelData.state,
+          events: events ?? [],
+          errors: panelData.errors,
+        })),
       );
     }),
   );

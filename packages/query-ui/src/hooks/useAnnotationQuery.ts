@@ -94,6 +94,7 @@ export function useAnnotationQuery(
             series: [],
             annotations: [annotationEventsToDataFrame(query, results.events)],
             timeRange,
+            errors: results.errors,
           })),
           // Unsubscribing on abort cancels the data source request.
           takeUntil(fromEvent(signal, 'abort')),

@@ -192,6 +192,24 @@ describe('useAnnotationQuery', () => {
     expect(result.current.data?.errors).toEqual([{ message: 'boom' }]);
   });
 
+  it('carries errors from an error PanelData into the result', async () => {
+    const { result } = renderAnnotationQuery();
+
+    await waitFor(() => expect(requests).toHaveLength(1));
+    requests[0].next({
+      state: LoadingState.Error,
+      series: [],
+      errors: [{ message: 'bad query' }],
+      timeRange: requestArgs[0].range,
+    });
+    requests[0].complete();
+
+    await waitFor(() =>
+      expect(result.current.data?.state).toBe(LoadingState.Error),
+    );
+    expect(result.current.data?.errors).toEqual([{ message: 'bad query' }]);
+  });
+
   it('uses the legacy annotationQuery method for data sources without annotation support', async () => {
     const annotationQuery = vi
       .fn()
