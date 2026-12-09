@@ -25,6 +25,25 @@ export class FieldConfigBuilder<
     this.setDefaults();
   }
 
+  /**
+   * Creates a builder that starts from a copy of an existing field config,
+   * including its overrides.
+   */
+  public static from<TFieldConfig extends object>(
+    fieldConfig: FieldConfigSource<DeepPartial<TFieldConfig>>,
+  ): FieldConfigBuilder<TFieldConfig> {
+    const { defaults, overrides } = cloneDeep(fieldConfig);
+    const builder = new FieldConfigBuilder<TFieldConfig>();
+    builder._fieldConfig = { defaults, overrides: [] };
+    builder._overridesBuilder = new FieldConfigOverridesBuilder<TFieldConfig>(
+      overrides.map(({ matcher, properties }) => ({
+        matcher,
+        properties: properties.map(({ id, value }) => ({ id, value })),
+      })),
+    );
+    return builder;
+  }
+
   private setDefaults() {
     const fieldConfig: FieldConfigSource<TFieldConfig> = {
       defaults: {

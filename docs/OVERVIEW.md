@@ -160,7 +160,7 @@ To show annotations on panels, run an annotation query with `useAnnotationQuery`
 
 ### Visualizations and panels
 
-`VizConfigBuilders` builds a `VizConfig`: a panel plugin id, options, and field config.
+`VizConfigBuilders` builds a `VizConfig`: a panel plugin id, options, and field config. For ready-made configs you can use or extend, refer to [Visualizations](./visualizations.md).
 
 ```tsx
 const timeseriesConfig = VizConfigBuilders.timeseries()

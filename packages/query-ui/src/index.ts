@@ -12,7 +12,9 @@ export { VariableValueMultiCombobox } from './components/VariableValueMultiCombo
 export { type VizConfig } from './components/VizPanel/PanelBuilders/types';
 export { VizConfigBuilder } from './components/VizPanel/PanelBuilders/VizConfigBuilder';
 export { VizConfigBuilders } from './components/VizPanel/PanelBuilders/VizConfigBuilders';
-export { VizPanel } from './components/VizPanel/VizPanel';
+export { vizConfigPresets } from './components/VizPanel/presets';
+export { useVizPanel } from './components/VizPanel/useVizPanel';
+export { VizPanel, type VizPanelProps } from './components/VizPanel/VizPanel';
 export {
   AdHocFilterEditor,
   type AdHocFilterEditorProps,

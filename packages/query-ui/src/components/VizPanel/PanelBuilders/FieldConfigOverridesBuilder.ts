@@ -12,6 +12,16 @@ export class FieldConfigOverridesBuilder<
 > extends StandardFieldConfigOverridesBuilder<
   FieldConfigOverridesBuilder<TFieldConfig>
 > {
+  public constructor(
+    overrides: Array<{
+      matcher: MatcherConfig;
+      properties: Array<{ id: string; value: unknown }>;
+    }> = [],
+  ) {
+    super();
+    this._overrides = overrides;
+  }
+
   public match(matcher: MatcherConfig): this {
     this._overrides.push({ matcher, properties: [] });
     return this;
