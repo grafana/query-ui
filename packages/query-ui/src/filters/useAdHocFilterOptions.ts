@@ -42,7 +42,8 @@ export function useAdHocFilterOptions({
   key,
   editedKey,
 }: AdHocFilterOptionsInput): AdHocFilterOptions {
-  const { datasource, filters, baseFilters } = useAdhocFilters();
+  const { datasource, filters, baseFilters, getTagKeys, getTagValues } =
+    useAdhocFilters();
   const { value: timeRange } = useTimeRange();
   const [dsInterpolated, dsLoading] = useInterpolator(datasource?.uid ?? '');
 
@@ -68,10 +69,17 @@ export function useAdHocFilterOptions({
 
   const keysQuery = useQuery({
     queryKey: ['adhoc-tag-keys', dsInterpolated, keyFilters, timeRangeKey],
-    queryFn: async () =>
-      normalizeTagResponse(
-        await dsQuery.data?.getTagKeys?.({ filters: keyFilters, timeRange }),
-      ),
+    // The providers stay out of the query key: callers often pass a new
+    // function on each render.
+    queryFn: async () => {
+      const ds = dsQuery.data!;
+      const options = { filters: keyFilters, timeRange };
+      const result = getTagKeys
+        ? await getTagKeys({ datasource: ds, options })
+        : await ds.getTagKeys?.(options);
+
+      return normalizeTagResponse(result);
+    },
     enabled: enabled && step === 'key' && dsQuery.data != null,
   });
 
@@ -83,14 +91,15 @@ export function useAdHocFilterOptions({
       valueFilters,
       timeRangeKey,
     ],
-    queryFn: async () =>
-      normalizeTagResponse(
-        await dsQuery.data?.getTagValues?.({
-          key: key!,
-          filters: valueFilters,
-          timeRange,
-        }),
-      ),
+    queryFn: async () => {
+      const ds = dsQuery.data!;
+      const options = { key: key!, filters: valueFilters, timeRange };
+      const result = getTagValues
+        ? await getTagValues({ datasource: ds, options })
+        : await ds.getTagValues?.(options);
+
+      return normalizeTagResponse(result);
+    },
     enabled: enabled && step === 'value' && dsQuery.data != null && key != null,
   });
 

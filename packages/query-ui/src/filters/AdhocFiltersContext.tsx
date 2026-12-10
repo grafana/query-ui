@@ -6,11 +6,43 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import type {
+  DataSourceApi,
+  DataSourceGetTagKeysOptions,
+  DataSourceGetTagValuesOptions,
+  GetTagResponse,
+  MetricFindValue,
+} from '@grafana/data';
 import type { DataSourceRef } from '@grafana/schema';
 
 import { useUrlState } from '../url/UrlStateContext';
 import type { AdHocFilterWithLabels } from './filterModel';
 import { deserializeFilters, serializeFilters } from './filtersUrl';
+
+export interface TagKeysProviderInput {
+  datasource: DataSourceApi;
+  /** What the editor would pass to `datasource.getTagKeys`. */
+  options: DataSourceGetTagKeysOptions;
+}
+
+export interface TagValuesProviderInput {
+  datasource: DataSourceApi;
+  /** What the editor would pass to `datasource.getTagValues`. */
+  options: DataSourceGetTagValuesOptions;
+}
+
+/** What a tag keys or values provider returns, like the data source methods. */
+export type TagProviderResult = GetTagResponse | MetricFindValue[];
+
+/** Replaces `datasource.getTagKeys` for the editor's key list. */
+export type TagKeysProvider = (
+  input: TagKeysProviderInput,
+) => Promise<TagProviderResult>;
+
+/** Replaces `datasource.getTagValues` for the editor's value list. */
+export type TagValuesProvider = (
+  input: TagValuesProviderInput,
+) => Promise<TagProviderResult>;
 
 export interface AdhocFiltersContextState {
   filters: AdHocFilterWithLabels[];
@@ -22,6 +54,10 @@ export interface AdhocFiltersContextState {
    * never shown, edited, or removed through the UI.
    */
   baseFilters?: AdHocFilterWithLabels[];
+  /** Called instead of `datasource.getTagKeys` when set. */
+  getTagKeys?: TagKeysProvider;
+  /** Called instead of `datasource.getTagValues` when set. */
+  getTagValues?: TagValuesProvider;
   onAddFilter(filter: AdHocFilterWithLabels): void;
   onUpdateFilter(
     filter: AdHocFilterWithLabels,
@@ -42,6 +78,24 @@ export interface AdhocFiltersProviderProps {
    * conflicts. Read once, on mount. Defaults to `var-filters`.
    */
   urlKey?: string;
+  /**
+   * Replaces `datasource.getTagKeys` for the editor's key list, for example to
+   * cut a long list short. It gets the data source and the options the editor
+   * would pass to it, and may return `MetricFindValue[]` or `GetTagResponse`.
+   *
+   * Results are cached by the request options, not by this function, so a new
+   * function doesn't re-fetch. Don't depend on values that change; read them
+   * from a ref instead, or change another prop (like the filters) to re-fetch.
+   */
+  getTagKeys?: TagKeysProvider;
+  /**
+   * Replaces `datasource.getTagValues` for the editor's value list, for example
+   * to unwrap a quoted key. It gets the data source and the options the editor
+   * would pass to it, and may return `MetricFindValue[]` or `GetTagResponse`.
+   *
+   * Results are cached the same way as for `getTagKeys`.
+   */
+  getTagValues?: TagValuesProvider;
   children: React.ReactNode;
 }
 
@@ -83,6 +137,8 @@ export function AdhocFiltersProvider({
   initialFilters,
   baseFilters,
   urlKey = defaultUrlKey,
+  getTagKeys,
+  getTagValues,
   children,
 }: AdhocFiltersProviderProps) {
   // Read once, like the keys `useUrlState` claims.
@@ -178,6 +234,8 @@ export function AdhocFiltersProvider({
       filters,
       datasource,
       baseFilters,
+      getTagKeys,
+      getTagValues,
       onAddFilter,
       onUpdateFilter,
       onRemoveFilter,
@@ -186,6 +244,8 @@ export function AdhocFiltersProvider({
       filters,
       datasource,
       baseFilters,
+      getTagKeys,
+      getTagValues,
       onAddFilter,
       onUpdateFilter,
       onRemoveFilter,
