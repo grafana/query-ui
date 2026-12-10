@@ -14,6 +14,7 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | ----------------------------------------- | ------------------------------------------------------------------------------------- |
 | `SceneTimeRange`                          | `TimeRangeContextProvider` (once, at the app root)                                    |
 | URL sync (`UrlSyncContextProvider`)       | `UrlStateProvider` (once, at the app root)                                            |
+| `UrlSyncContextProvider` `namespace`      | `<UrlStateProvider namespace>`; `from`, `to`, `timezone` stay unprefixed by default   |
 | `SceneVariableSet` + `DataSourceVariable` | `<DataSourceVariable name pluginId>`, nested around the pages that use it             |
 | `CustomVariable` / `ConstantVariable`     | `<DefineVariable>`                                                                    |
 | `QueryVariable`                           | `<QueryVariable>`                                                                     |

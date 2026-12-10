@@ -96,4 +96,44 @@ describe('UrlKeyManager', () => {
       expect(registry.claim('a', ['from'])).toEqual({ from: 'from' });
     });
   });
+
+  describe('with a namespace', () => {
+    it('should prefix keys with the namespace', () => {
+      expect(
+        new UrlKeyManager({ namespace: 'gmd' }).claim('a', ['metric']),
+      ).toEqual({
+        metric: 'gmd-metric',
+      });
+    });
+
+    it('should not prefix excluded keys', () => {
+      expect(
+        new UrlKeyManager({ namespace: 'gmd' }).claim('a', [
+          'from',
+          'to',
+          'timezone',
+        ]),
+      ).toEqual({ from: 'from', to: 'to', timezone: 'timezone' });
+    });
+
+    it('should prefix every key that excludeFromNamespace leaves out', () => {
+      const manager = new UrlKeyManager({
+        namespace: 'gmd',
+        excludeFromNamespace: ['metric'],
+      });
+
+      expect(manager.claim('a', ['metric', 'from'])).toEqual({
+        metric: 'metric',
+        from: 'gmd-from',
+      });
+    });
+
+    it('should number a second claim after the prefix', () => {
+      const manager = new UrlKeyManager({ namespace: 'gmd' });
+
+      manager.claim('a', ['metric']);
+
+      expect(manager.claim('b', ['metric'])).toEqual({ metric: 'gmd-metric2' });
+    });
+  });
 });
