@@ -4,10 +4,12 @@ import {
   type DateTime,
   dateTimeParse,
   getZone,
+  intervalToAbbreviatedDurationString,
   isDateTime,
   type TimeRange,
   type DateTimeInput,
   setWeekStart,
+  toUtc,
 } from '@grafana/data';
 import { config } from '@grafana/runtime';
 import { defaultTimeZone, type TimeZone } from '@grafana/schema';
@@ -126,4 +128,66 @@ function setWeekStartIfDifferent(weekStart: WeekStart) {
     prevWeekStart = weekStart;
     setWeekStart(weekStart);
   }
+}
+
+export type TimeRangeDirection = 'backward' | 'forward';
+
+/** Scales the span of a time range around its center. A zero span becomes 30 seconds. */
+export function getZoomedTimeRange(
+  timeRange: TimeRange,
+  factor: number,
+): TimeRange {
+  const span = timeRange.to.valueOf() - timeRange.from.valueOf();
+  const center = timeRange.to.valueOf() - span / 2;
+  const newSpan = span === 0 ? 30000 : span * factor;
+  const from = toUtc(center - newSpan / 2);
+  const to = toUtc(center + newSpan / 2);
+
+  return { from, to, raw: { from, to } };
+}
+
+/** Shifts a time range by half its span. */
+export function getShiftedTimeRange({
+  direction,
+  timeRange,
+}: {
+  direction: TimeRangeDirection;
+  timeRange: TimeRange;
+}): TimeRange {
+  const halfSpan = (timeRange.to.valueOf() - timeRange.from.valueOf()) / 2;
+  const offset = direction === 'backward' ? -halfSpan : halfSpan;
+  const from = toUtc(timeRange.from.valueOf() + offset);
+  const to = toUtc(timeRange.to.valueOf() + offset);
+
+  return { from, to, raw: { from, to } };
+}
+
+export function isValidTimeRange(timeRange: TimeRange): boolean {
+  return (
+    isFinite(timeRange.from.valueOf()) &&
+    isFinite(timeRange.to.valueOf()) &&
+    timeRange.from.isValid() &&
+    timeRange.to.isValid()
+  );
+}
+
+/**
+ * Returns how far a move shifts the range, as an abbreviated duration like
+ * "30m". `moveForwardDuration` is undefined when moving forward would pass now.
+ */
+export function getMoveDurations(
+  timeRange: TimeRange,
+  now = Date.now(),
+): { moveBackwardDuration: string; moveForwardDuration?: string } {
+  const halfSpanMs = (timeRange.to.valueOf() - timeRange.from.valueOf()) / 2;
+  const moveBackwardDuration = intervalToAbbreviatedDurationString({
+    start: new Date(timeRange.from.valueOf()),
+    end: new Date(timeRange.from.valueOf() + halfSpanMs),
+  });
+  const canMoveForward = timeRange.to.valueOf() + halfSpanMs <= now;
+
+  return {
+    moveBackwardDuration,
+    moveForwardDuration: canMoveForward ? moveBackwardDuration : undefined,
+  };
 }
