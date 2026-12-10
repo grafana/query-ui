@@ -74,9 +74,10 @@ The context value has:
 | `timeZone`          | The time zone the range is evaluated in.                   |
 | `refreshCounter`    | Increases on every refresh.                                |
 | `onChangeTimeRange` | Sets a new range.                                          |
+| `onChangeTimeZone`  | Sets a new time zone and evaluates the range in it.        |
 | `onRefresh`         | Evaluates the relative range again, which re-runs queries. |
 
-With a `UrlStateProvider` above, the range syncs to the `from` and `to` query parameters. Nested providers sync to numbered keys (`from2`, `to2`), so an inner range never overwrites the outer one. A `cacheKey` prop remembers the range across an unmount.
+With a `UrlStateProvider` above, the range syncs to the `from` and `to` query parameters and the time zone to `timezone`. A time zone in the URL wins over the `timeZone` prop. Nested providers sync to numbered keys (`from2`, `to2`, `timezone2`), so an inner range never overwrites the outer one. A `cacheKey` prop remembers the range across an unmount.
 
 ### Variables
 
