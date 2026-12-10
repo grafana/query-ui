@@ -6,6 +6,11 @@ export {
   useCache,
 } from './caching/CacheContext';
 export { type CacheEntry, MemoryCache } from './caching/MemoryCache';
+export { defaultTimeNavigatorVizConfig } from './components/time-navigator/defaultVizConfig';
+export {
+  TimeNavigator,
+  type TimeNavigatorProps,
+} from './components/time-navigator/TimeNavigator';
 export { VariableValueCombobox } from './components/VariableValueCombobox/VariableValueCombobox';
 export { VariableValueMultiCombobox } from './components/VariableValueMultiCombobox/VariableValueMultiCombobox';
 export { type VizConfig } from './components/VizPanel/PanelBuilders/types';
