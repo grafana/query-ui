@@ -22,6 +22,12 @@ export interface AdhocFiltersContextState {
    * never shown, edited, or removed through the UI.
    */
   baseFilters?: AdHocFilterWithLabels[];
+  /**
+   * `auto` sends the filters with every data query below the provider.
+   * `manual` sends none: the queries put the filters in themselves. Missing
+   * means `auto`.
+   */
+  applyMode?: AdhocFiltersApplyMode;
   onAddFilter(filter: AdHocFilterWithLabels): void;
   onUpdateFilter(
     filter: AdHocFilterWithLabels,
@@ -29,6 +35,9 @@ export interface AdhocFiltersContextState {
   ): void;
   onRemoveFilter(filter: AdHocFilterWithLabels): void;
 }
+
+/** How the filters reach the data queries below the provider. */
+export type AdhocFiltersApplyMode = 'auto' | 'manual';
 
 export const AdhocFiltersContext =
   createContext<AdhocFiltersContextState | null>(null);
@@ -42,6 +51,13 @@ export interface AdhocFiltersProviderProps {
    * conflicts. Read once, on mount. Defaults to `var-filters`.
    */
   urlKey?: string;
+  /**
+   * `auto` sends the filters with every data query below, and the data source
+   * adds them to the query. `manual` sends nothing: put the filters in the
+   * query yourself, for example with `AdhocFiltersVariable` and `${filters}`.
+   * Defaults to `auto`.
+   */
+  applyMode?: AdhocFiltersApplyMode;
   children: React.ReactNode;
 }
 
@@ -83,6 +99,7 @@ export function AdhocFiltersProvider({
   initialFilters,
   baseFilters,
   urlKey = defaultUrlKey,
+  applyMode = 'auto',
   children,
 }: AdhocFiltersProviderProps) {
   // Read once, like the keys `useUrlState` claims.
@@ -178,6 +195,7 @@ export function AdhocFiltersProvider({
       filters,
       datasource,
       baseFilters,
+      applyMode,
       onAddFilter,
       onUpdateFilter,
       onRemoveFilter,
@@ -186,6 +204,7 @@ export function AdhocFiltersProvider({
       filters,
       datasource,
       baseFilters,
+      applyMode,
       onAddFilter,
       onUpdateFilter,
       onRemoveFilter,
