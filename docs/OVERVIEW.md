@@ -78,6 +78,8 @@ The context value has:
 
 With a `UrlStateProvider` above, the range syncs to the `from` and `to` query parameters. Nested providers sync to numbered keys (`from2`, `to2`), so an inner range never overwrites the outer one. A `cacheKey` prop remembers the range across an unmount.
 
+`TimeRangeRefresh` syncs its auto-refresh interval to the `refresh` query parameter. It offers the Scenes intervals (`5s` to `1d`) minus those below the instance's `min_refresh_interval`; pass `intervals` or `minRefreshInterval` to override. A `refresh` value that isn't offered rounds down to the closest one that is.
+
 ### Variables
 
 A variable is a React context that holds **one** variable: its name, value, options, and loading and error state. `DefineVariable` is the simplest one; `DataSourceVariable` loads its options from the data sources of one plugin type.
