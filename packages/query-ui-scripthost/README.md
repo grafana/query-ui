@@ -73,3 +73,5 @@ Known gap: QuickJS can't stop a script inside a single native call, such as fill
 ## Lower-level API
 
 `ScriptSandbox` runs one script and returns serialized trees. `ScriptHost` wraps a sandbox as an external store for `useSyncExternalStore`. Use these to build a different renderer or to run scripts outside React.
+
+By default the script's default export draws the dashboard. Pass `entry` to `ScriptedDashboard`, `ScriptHost` or `ScriptSandbox.create` to draw a named export instead, so one script can hold several dashboards. It fails to load if the script has no function export of that name.

@@ -91,6 +91,8 @@ export class ScriptSandbox {
     source: string,
     log: SandboxLog,
     limits = DEFAULT_LIMITS,
+    /** The export that draws the dashboard. Without it, the default export does. */
+    entry = '',
   ): Promise<ScriptSandbox> {
     const [quickjs, code] = await Promise.all([loadQuickJS(), compile(source)]);
 
@@ -112,7 +114,7 @@ export class ScriptSandbox {
     const sandbox = new ScriptSandbox(runtime, context, limits);
     try {
       sandbox.evalWithBudget(PRELUDE, limits.loadMs, 'load');
-      sandbox.call('__load', [code], limits.loadMs, 'load');
+      sandbox.call('__load', [code, entry], limits.loadMs, 'load');
     } catch (e) {
       sandbox.dispose();
       throw e;

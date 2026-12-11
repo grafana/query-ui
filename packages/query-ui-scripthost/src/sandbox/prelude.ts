@@ -200,15 +200,20 @@ export const PRELUDE = `
 
   var Root = null;
 
-  g.__load = function (code) {
+  g.__load = function (code, entry) {
     var module = { exports: {} };
     var factory = new Function('require', 'module', 'exports', code);
     factory(function (name) {
       if (modules.has(name)) return modules.get(name);
       throw new Error('Cannot import "' + name + '". Scripts can import ' + Array.from(modules.keys()).map(function (m) { return '"' + m + '"'; }).join(', ') + '.');
     }, module, module.exports);
-    Root = module.exports.default || module.exports;
-    if (typeof Root !== 'function') throw new Error('The script must export a default function component');
+    if (entry) {
+      Root = Object.prototype.hasOwnProperty.call(module.exports, entry) ? module.exports[entry] : undefined;
+      if (typeof Root !== 'function') throw new Error('The script must export a function component named ' + entry);
+    } else {
+      Root = module.exports.default || module.exports;
+      if (typeof Root !== 'function') throw new Error('The script must export a default function component');
+    }
   };
 
   g.__render = function (contextJson) {

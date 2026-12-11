@@ -40,6 +40,8 @@ export class ScriptHost {
   constructor(
     private source: string,
     private callbacks: ScriptHostCallbacks = {},
+    /** The export that draws the dashboard. Without it, the default export does. */
+    private entry = '',
   ) {}
 
   subscribe = (listener: () => void) => {
@@ -54,8 +56,11 @@ export class ScriptHost {
     this.renders = 0;
     this.update({ status: 'starting' });
 
-    ScriptSandbox.create(this.source, (level, message) =>
-      this.callbacks.onLog?.(level, message),
+    ScriptSandbox.create(
+      this.source,
+      (level, message) => this.callbacks.onLog?.(level, message),
+      undefined,
+      this.entry,
     )
       .then((sandbox) => {
         if (generation !== this.generation) {

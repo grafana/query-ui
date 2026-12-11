@@ -19,6 +19,8 @@ import { ScriptHost, type ScriptHostCallbacks } from './ScriptHost';
 export interface ScriptedDashboardProps extends ScriptHostCallbacks {
   /** Dashboard script source: TSX that default-exports a component. */
   source: string;
+  /** The export that draws the dashboard. Defaults to the script's default export. */
+  entry?: string;
   /** Data source for script queries that don't name one. Defaults to Grafana's default data source. */
   defaultDatasourceUid?: string;
 }
@@ -29,13 +31,14 @@ export interface ScriptedDashboardProps extends ScriptHostCallbacks {
  */
 export function ScriptedDashboard({
   source,
+  entry,
   defaultDatasourceUid,
   onLog,
   onStats,
 }: ScriptedDashboardProps) {
   const host = useMemo(
-    () => new ScriptHost(source, { onLog, onStats }),
-    [source, onLog, onStats],
+    () => new ScriptHost(source, { onLog, onStats }, entry),
+    [source, entry, onLog, onStats],
   );
 
   useEffect(() => {

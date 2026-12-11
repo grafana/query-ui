@@ -24,8 +24,8 @@ afterEach(() => {
   hosts.splice(0).forEach((h) => h.stop());
 });
 
-async function startHost(source: string, callbacks = {}) {
-  const host = new ScriptHost(source, callbacks);
+async function startHost(source: string, callbacks = {}, entry = '') {
+  const host = new ScriptHost(source, callbacks, entry);
   hosts.push(host);
   host.setHostContext(hostContext);
   host.start();
@@ -38,6 +38,26 @@ async function startHost(source: string, callbacks = {}) {
 const tree = (host: ScriptHost) => host.getSnapshot().output?.tree ?? [];
 
 describe('ScriptHost', () => {
+  describe('entry', () => {
+    const modules = `
+      export function Board() { return <Text>board</Text>; }
+      export function History() { return <Text>history</Text>; }
+    `;
+
+    it('draws the named export', async () => {
+      const host = await startHost(modules, {}, 'History');
+      expect(textOf(tree(host))).toBe('history');
+    });
+
+    it('fails when the module has no such function export', async () => {
+      for (const entry of ['Missing', 'constructor', '__proto__']) {
+        const host = await startHost(modules, {}, entry);
+        expect(host.getSnapshot().status).toBe('failed');
+        expect(host.getSnapshot().error?.message).toContain('named ' + entry);
+      }
+    });
+  });
+
   it('renders the script once the sandbox starts', async () => {
     const onStats = vi.fn();
     const host = await startHost(counterScript, { onStats });
