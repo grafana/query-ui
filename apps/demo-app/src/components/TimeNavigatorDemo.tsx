@@ -9,6 +9,8 @@ import {
   useDataQuery,
   useInterpolator,
   VariableValueCombobox,
+  type VizConfig,
+  VizConfigBuilder,
   VizPanel,
 } from '@grafana/query-ui';
 import { Stack, Text } from '@grafana/ui';
@@ -16,18 +18,27 @@ import React, { useState } from 'react';
 
 import { PageWrapper } from './PageWrapper';
 import { plainTimeSeriesGraph } from './sharedVisualizations';
+import { createTimeNavigatorDemoData } from './timeNavigatorDemoData';
 
 /** Remembers in local storage whether the navigator shows. */
 const NAVIGATOR_VISIBLE_KEY = 'grafana.query-ui-demo.timeNavigator.visible';
 
+const requestsGraph = VizConfigBuilder.from(plainTimeSeriesGraph).setUnit('reqps').build();
+const latencyGraph = VizConfigBuilder.from(plainTimeSeriesGraph).setUnit('ms').build();
+const cpuGraph = VizConfigBuilder.from(plainTimeSeriesGraph).setUnit('percent').setMin(0).setMax(100).build();
+
 /**
- * A time navigator above a grid of panels. The navigator shows the last two
- * days by default, and the range selected in it is the time range of the
- * panels and of the time picker above it. The button beside the time picker
- * shows or hides the navigator.
+ * A time navigator above a grid of panels. The navigator shows two days of
+ * requests with a few incidents, and the range selected in it is the time range
+ * of the panels and of the time picker above it. The Requests panel shows the
+ * navigator's data over the selected range, and the other panels show the same
+ * incidents in latency, errors and CPU. The button beside the time picker shows
+ * or hides the navigator.
  */
 export function TimeNavigatorDemo() {
   const [showNavigator, setShowNavigator] = useState(() => store.getBool(NAVIGATOR_VISIBLE_KEY, true));
+  // Generated once, so the data ends at the time the demo opened
+  const [data] = useState(() => createTimeNavigatorDemoData(Date.now()));
 
   const onToggleNavigator = (isOpen: boolean) => {
     setShowNavigator(isOpen);
@@ -48,19 +59,20 @@ export function TimeNavigatorDemo() {
           </Stack>
           {showNavigator && (
             <>
-              <Navigator />
+              <Navigator rawFrameContent={data.requests} />
               <Text element="p" color="secondary" variant="bodySmall">
-                Drag across the navigator to select a time range for the panels below. Drag the selection to move it,
-                drag its edges to resize it, or focus an edge and use the arrow keys. Drag the navigator&apos;s x axis
-                to pan it, double-click to zoom it out, and use its toolbar to zoom in or set its own range.
+                The navigator shows two days of requests with four incidents: a traffic surge, an outage, a slow
+                degradation and a bot scan. Drag across one to see it in the panels below. Drag the selection to move
+                it, drag its edges to resize it, or focus an edge and use the arrow keys. Drag the navigator&apos;s x
+                axis to pan it, double-click to zoom it out, and use its toolbar to zoom in or set its own range.
               </Text>
             </>
           )}
           <GridPanelLayout autoRows="260px">
-            <DemoPanel title="Requests" seriesCount={1} />
-            <DemoPanel title="Latency by route" seriesCount={3} />
-            <DemoPanel title="Errors" seriesCount={2} />
-            <DemoPanel title="Saturation" seriesCount={1} />
+            <DemoPanel title="Requests" rawFrameContent={data.requests} vizConfig={requestsGraph} />
+            <DemoPanel title="Latency by route" rawFrameContent={data.latency} vizConfig={latencyGraph} />
+            <DemoPanel title="Errors" rawFrameContent={data.errors} vizConfig={requestsGraph} />
+            <DemoPanel title="CPU usage" rawFrameContent={data.cpu} vizConfig={cpuGraph} />
           </GridPanelLayout>
         </Stack>
       </DataSourceVariable>
@@ -68,7 +80,7 @@ export function TimeNavigatorDemo() {
   );
 }
 
-function Navigator() {
+function Navigator({ rawFrameContent }: { rawFrameContent: string }) {
   const [ds, loading] = useInterpolator('${ds}');
 
   // The navigator queries as soon as it mounts, so wait for the data source
@@ -78,20 +90,27 @@ function Navigator() {
 
   return (
     <TimeNavigator
-      title="Time navigator"
+      title="Requests"
       initFrom="now-2d"
       initTo="now"
-      queries={[{ refId: 'A', datasource: { uid: ds }, scenarioId: 'random_walk', seriesCount: 1, alias: 'Requests' }]}
+      queries={[{ refId: 'A', datasource: { uid: ds }, scenarioId: 'raw_frame', rawFrameContent }]}
     />
   );
 }
 
-const DemoPanel = React.memo(function DemoPanel(props: { title: string; seriesCount: number }) {
+interface DemoPanelProps {
+  title: string;
+  /** The testdata `raw_frame` content the panel shows. */
+  rawFrameContent: string;
+  vizConfig: VizConfig;
+}
+
+const DemoPanel = React.memo(function DemoPanel({ title, rawFrameContent, vizConfig }: DemoPanelProps) {
   const [ds, loading] = useInterpolator('${ds}');
   const { data } = useDataQuery({
     enabled: !loading,
-    queries: [{ refId: 'A', datasource: { uid: ds }, scenarioId: 'random_walk', seriesCount: props.seriesCount }],
+    queries: [{ refId: 'A', datasource: { uid: ds }, scenarioId: 'raw_frame', rawFrameContent }],
   });
 
-  return <VizPanel title={props.title} vizConfig={plainTimeSeriesGraph} data={data} />;
+  return <VizPanel title={title} vizConfig={vizConfig} data={data} />;
 });
