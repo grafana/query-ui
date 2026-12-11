@@ -8,9 +8,10 @@ export function TimeRangeContextPicker() {
   return (
     <TimeRangePicker
       value={ctx.value}
+      timeZone={ctx.timeZone}
       isOnCanvas
       onChange={ctx.onChangeTimeRange}
-      onChangeTimeZone={() => {}}
+      onChangeTimeZone={ctx.onChangeTimeZone}
       onMoveBackward={() => {}}
       onMoveForward={() => {}}
       onZoom={() => {}}
