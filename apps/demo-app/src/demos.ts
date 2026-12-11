@@ -6,6 +6,7 @@ import { PresetsDemo } from 'components/PresetsDemo';
 import { SlowQueryDemo } from 'components/SlowQueryDemo';
 import { VariablesDemo } from 'components/VariablesDemo';
 import { DrilldownMetrics } from 'drilldown-metrics/DrilldownMetrics';
+import { ScriptedDashboardDemo } from 'scripted-dashboard/ScriptedDashboardDemo';
 import { TabsAndSubPagesDemo } from 'tabs-and-sub-pages/TabsAndSubPagesDemo';
 
 export interface DemoScenario {
@@ -28,4 +29,5 @@ export const demos: DemoScenario[] = [
   { route: 'many-series-demo', label: 'Many series demo', component: ManySeriesDemo },
   { route: 'tabs-and-sub-pages-demo', label: 'Tabs and sub pages demo', component: TabsAndSubPagesDemo },
   { route: 'presets-demo', label: 'Visualization presets demo', component: PresetsDemo },
+  { route: 'scripted-dashboard', label: 'Scripted dashboard (QuickJS sandbox)', component: ScriptedDashboardDemo },
 ];
