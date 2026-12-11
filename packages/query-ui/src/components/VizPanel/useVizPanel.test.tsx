@@ -404,3 +404,90 @@ describe('useVizPanel applied frames', () => {
     expect(link?.title).toBe('Back to /my-page?from=now-6h&to=now&var-env=dev');
   });
 });
+
+describe('useVizPanel structureRev', () => {
+  beforeEach(() => {
+    registerFieldOption({
+      id: 'displayName',
+      path: 'displayName',
+      name: 'Display name',
+      process: displayNameOverrideProcessor,
+      settings: { expandTemplateVars: true },
+    });
+    mockPlugin(new PanelPlugin(() => null).useFieldConfig());
+  });
+
+  function dataWith(...fields: Array<{ name: string; values: number[] }>) {
+    return {
+      ...panelData(LoadingState.Done),
+      series: [
+        toDataFrame({
+          fields: fields.map((field) => ({ ...field, type: FieldType.number })),
+        }),
+      ],
+    };
+  }
+
+  function configWith(displayName: string) {
+    return {
+      ...vizConfig,
+      fieldConfig: { defaults: { displayName }, overrides: [] },
+    } as VizConfig;
+  }
+
+  // Only the panel data, typed as PanelData so structureRev can be read
+  // without first ruling out the branch for missing data
+  function renderPanel(data: PanelData, config = configWith('CPU')) {
+    return renderHook(
+      (props: { data: PanelData; vizConfig: VizConfig }): PanelData =>
+        useVizPanel(props).panelData,
+      { wrapper: TimeRangeWrapper, initialProps: { data, vizConfig: config } },
+    );
+  }
+
+  it('keeps the structureRev when new values come in the same fields', () => {
+    const { result, rerender } = renderPanel(
+      dataWith({ name: 'cpu', values: [1] }),
+    );
+    const { series, structureRev } = result.current;
+
+    rerender({
+      data: dataWith({ name: 'cpu', values: [2] }),
+      vizConfig: configWith('CPU'),
+    });
+
+    // GraphNG builds a new plot when there is no structureRev
+    expect(structureRev).toBeGreaterThan(0);
+    expect(result.current.series).not.toBe(series);
+    expect(result.current.structureRev).toBe(structureRev);
+  });
+
+  it('raises the structureRev when a field is added', () => {
+    const config = configWith('CPU');
+    const { result, rerender } = renderPanel(
+      dataWith({ name: 'cpu', values: [1] }),
+      config,
+    );
+    const { structureRev = 0 } = result.current;
+
+    rerender({
+      data: dataWith(
+        { name: 'cpu', values: [1] },
+        { name: 'memory', values: [1] },
+      ),
+      vizConfig: config,
+    });
+
+    expect(result.current.structureRev).toBe(structureRev + 1);
+  });
+
+  it('raises the structureRev when the field config changes', () => {
+    const data = dataWith({ name: 'cpu', values: [1] });
+    const { result, rerender } = renderPanel(data);
+    const { structureRev = 0 } = result.current;
+
+    rerender({ data, vizConfig: configWith('Processor') });
+
+    expect(result.current.structureRev).toBe(structureRev + 1);
+  });
+});

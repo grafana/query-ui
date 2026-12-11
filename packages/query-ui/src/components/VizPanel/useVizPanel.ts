@@ -4,6 +4,9 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   type AbsoluteTimeRange,
   applyFieldOverrides,
+  compareArrayValues,
+  compareDataFrameStructures,
+  type DataFrame,
   dateTime,
   type FieldConfigSource,
   getDefaultTimeRange,
@@ -172,6 +175,8 @@ export function useVizPanel(props: VizPanelProps) {
     ],
   );
 
+  const structureRev = useStructureRev(appliedFrames);
+
   const panelDataApplied = useMemo(() => {
     if (!rawData) {
       return {
@@ -182,8 +187,8 @@ export function useVizPanel(props: VizPanelProps) {
       };
     }
 
-    return { ...rawData, series: appliedFrames };
-  }, [rawData, appliedFrames]);
+    return { ...rawData, series: appliedFrames, structureRev };
+  }, [rawData, appliedFrames, structureRev]);
 
   // Show the loading state while the plugin is importing or the query is
   // running. Missing data counts as running, since panelDataApplied falls
@@ -218,6 +223,33 @@ export function useVizPanel(props: VizPanelProps) {
     onOptionsChange,
     replaceVariables,
   };
+}
+
+/**
+ * Counts the changes to the structure of the frames: their fields and the
+ * names, types, labels and config of those fields. GraphNG builds a new plot
+ * when this number changes, or when there is none, and otherwise gives the
+ * plot it has the new values.
+ */
+function useStructureRev(frames: DataFrame[]) {
+  const [structure, setStructure] = useState({ frames, rev: 1 });
+
+  if (structure.frames === frames) {
+    return structure.rev;
+  }
+
+  // Updating state during render, instead of in an effect, means the panel
+  // never renders new frames with the old number
+  const rev = compareArrayValues(
+    frames,
+    structure.frames,
+    compareDataFrameStructures,
+  )
+    ? structure.rev
+    : structure.rev + 1;
+  setStructure({ frames, rev });
+
+  return rev;
 }
 
 function usePanelPlugin(pluginId: string) {
