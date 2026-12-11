@@ -8,6 +8,7 @@ import {
   setPluginImportUtils,
   setRunRequest,
 } from '@grafana/runtime';
+import { initializeLoggersRegistry } from '@grafana/runtime/unstable';
 
 import {
   FAKE_LABELED_DATASOURCE_UID,
@@ -26,7 +27,8 @@ let initialized = false;
 /**
  * Fakes the subset of @grafana/runtime service wiring that Grafana's own
  * GrafanaApp.init() performs on boot (public/app/app.ts):
- * setDataSourceSrv, setRunRequest and setPluginImportUtils. Those are what
+ * initializeLoggersRegistry, setDataSourceSrv, setRunRequest and
+ * setPluginImportUtils. Those are what
  * @grafana/query-ui's VizPanel and useDataQuery read through getDataSourceSrv,
  * getRunRequest and getPluginImportUtils, so without them both would throw
  * outside a real Grafana instance. It also registers the transformers
@@ -38,6 +40,10 @@ export function initFakeGrafanaRuntime(): void {
   }
 
   initialized = true;
+
+  // The runtime's data source lookups log through this registry before they
+  // fall back to the DataSourceSrv below, and throw when it isn't set up
+  initializeLoggersRegistry();
 
   const instanceSettings: DataSourceInstanceSettings = {
     uid: FAKE_RANDOM_WALK_DATASOURCE_UID,

@@ -1,10 +1,18 @@
 import react from '@vitejs/plugin-react';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const packagesDir = path.resolve(__dirname, '../../packages');
+
+// The @grafana/ui that query-ui resolves, for the TimeRangeSelector alias below
+const grafanaUiDir = path.dirname(
+  createRequire(path.join(packagesDir, 'query-ui/package.json')).resolve(
+    '@grafana/ui/package.json',
+  ),
+);
 
 /**
  * Points query-ui's imports of useVariableContextState at a wrapper that counts
@@ -56,12 +64,23 @@ export default defineConfig({
         find: /^@grafana\/query-ui$/,
         replacement: path.join(packagesDir, 'query-ui/src/index.ts'),
       },
+      // The unstable entry of @grafana/ui 13.4.0 imports @grafana/data/internal,
+      // which @grafana/data doesn't export, so it can't be bundled. Point
+      // query-ui's only import from it at the TimeRangeSelector module. Remove
+      // this once @grafana/ui 13.4.1 is out (grafana/grafana#140059).
+      {
+        find: /^@grafana\/ui\/unstable$/,
+        replacement: path.join(
+          grafanaUiDir,
+          'dist/esm/components/DateTimePickers/TimeRangePicker/TimeRangeSelector.mjs',
+        ),
+      },
     ],
   },
   // @grafana/plugin-compat feature-detects newer @grafana/runtime APIs with
   // static named imports guarded by `typeof x === 'function'`. Grafana loads
   // runtime as an external, where a missing export is just undefined, but this
-  // app bundles runtime 13.2.0, which doesn't export them yet. Shim the missing
+  // app bundles its own runtime, which may not export them yet. Shim the missing
   // exports to undefined so plugin-compat takes its fallback path. Both the
   // production build and the dev server's dependency pre-bundling need it.
   build: {

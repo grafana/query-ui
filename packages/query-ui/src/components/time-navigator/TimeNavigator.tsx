@@ -6,12 +6,7 @@ import type {
   TimeRange,
 } from '@grafana/data';
 import type { DataQuery } from '@grafana/schema';
-import {
-  ButtonGroup,
-  TimeRangePicker,
-  ToolbarButton,
-  useStyles2,
-} from '@grafana/ui';
+import { IconButton, useStyles2 } from '@grafana/ui';
 
 import { useDataQuery } from '../../hooks/useDataQuery';
 import { useTimeRange } from '../../hooks/useTimeRange';
@@ -32,6 +27,7 @@ import {
   zoomAnchor,
   zoomRange,
 } from './timeNavigatorModel';
+import { TimeNavigatorRangePicker } from './TimeNavigatorRangePicker';
 
 export interface TimeNavigatorProps<T extends DataQuery = DataQuery> {
   /**
@@ -166,32 +162,38 @@ function TimeNavigatorContent<T extends DataQuery>({
     <div className={styles.wrapper}>
       <div className={styles.toolbar}>
         <div className={styles.title}>{title}</div>
-        <ButtonGroup>
-          <ToolbarButton
-            variant="canvas"
-            icon="crosshair"
-            tooltip="Show the selected time range"
+        <div className={styles.actions}>
+          <IconButton
+            name="crosshair"
+            tooltip="Zoom in and center on selection"
             onClick={onShowSelection}
           />
-        </ButtonGroup>
-        <TimeRangePicker
-          value={view}
-          timeZone={own.timeZone}
-          isOnCanvas
-          onChange={onChangeNavigator}
-          onChangeTimeZone={noop}
-          onMoveBackward={() => move(-1)}
-          onMoveForward={() => move(1)}
-          moveBackwardTooltip="Move the navigator back"
-          moveForwardTooltip="Move the navigator forward"
-          onZoom={() => zoom(2)}
-        />
-        <ToolbarButton
-          variant="canvas"
-          icon="search-plus"
-          tooltip="Zoom in the navigator"
-          onClick={() => zoom(0.5)}
-        />
+          <IconButton
+            name="angle-left"
+            tooltip="Move the navigator back"
+            onClick={() => move(-1)}
+          />
+          <TimeNavigatorRangePicker
+            value={view}
+            timeZone={own.timeZone}
+            onChange={onChangeNavigator}
+          />
+          <IconButton
+            name="angle-right"
+            tooltip="Move the navigator forward"
+            onClick={() => move(1)}
+          />
+          <IconButton
+            name="search-minus"
+            tooltip="Zoom out the navigator"
+            onClick={() => zoom(2)}
+          />
+          <IconButton
+            name="search-plus"
+            tooltip="Zoom in the navigator"
+            onClick={() => zoom(0.5)}
+          />
+        </div>
       </div>
       <TimeNavigatorGraph
         vizConfig={vizConfig}
@@ -223,8 +225,6 @@ function useFollowRefresh(outerCounter: number, onRefresh: () => void) {
   }, [outerCounter, onRefresh]);
 }
 
-function noop() {}
-
 const getStyles = (theme: GrafanaTheme2) => ({
   wrapper: css({
     display: 'flex',
@@ -239,6 +239,11 @@ const getStyles = (theme: GrafanaTheme2) => ({
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(1),
+  }),
+  actions: css({
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(0.5),
   }),
   title: css({
     flexGrow: 1,

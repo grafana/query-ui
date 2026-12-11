@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import type * as ReactUse from 'react-use';
 import {
   createTheme,
@@ -8,6 +8,8 @@ import {
   type PanelData,
   PanelPlugin,
   type PanelProps,
+  rangeUtil,
+  type TimeRange,
 } from '@grafana/data';
 import { getPluginImportUtils } from '@grafana/runtime';
 
@@ -36,9 +38,21 @@ vi.mock('@grafana/runtime', () => ({
 
 // The real module imports uPlot's CSS, which jsdom can't load
 vi.mock('@grafana/ui', () => ({
-  ButtonGroup: ({ children }: { children: ReactNode }) => children,
   DEFAULT_ANNOTATION_COLOR: 'rgba(0, 211, 255, 1)',
+  getPortalContainer: () => document.body,
   Icon: () => null,
+  IconButton: ({
+    tooltip,
+    name,
+    ...rest
+  }: ButtonHTMLAttributes<HTMLButtonElement> & {
+    tooltip?: string;
+    name: string;
+  }) => (
+    <button data-icon={name} {...rest}>
+      {tooltip ?? rest['aria-label']}
+    </button>
+  ),
   LoadingBar: () => null,
   PanelContextProvider: ({ children }: { children: ReactNode }) => children,
   SeriesVisibilityChangeMode: {
@@ -46,26 +60,26 @@ vi.mock('@grafana/ui', () => ({
     AppendToSelection: 'append',
     SetExactly: 'setExactly',
   },
-  TimeRangePicker: (props: {
-    onZoom: () => void;
-    onMoveBackward: () => void;
-    onMoveForward: () => void;
-  }) => (
-    <>
-      <button onClick={props.onMoveBackward}>Move back</button>
-      <button onClick={props.onMoveForward}>Move forward</button>
-      <button onClick={props.onZoom}>Zoom out</button>
-    </>
-  ),
-  ToolbarButton: ({
-    tooltip,
-    onClick,
-  }: {
-    tooltip: string;
-    onClick: () => void;
-  }) => <button onClick={onClick}>{tooltip}</button>,
+  TimePickerTooltip: () => null,
+  Tooltip: ({ children }: { children: ReactNode }) => children,
   useStyles2: (getStyles: (theme: GrafanaTheme2) => unknown) =>
     getStyles(createTheme()),
+}));
+
+vi.mock('@grafana/ui/unstable', () => ({
+  TimeRangeSelector: ({
+    onChange,
+  }: {
+    onChange: (range: TimeRange) => void;
+  }) => (
+    <button
+      onClick={() =>
+        onChange(rangeUtil.convertRawToRange({ from: 'now-1h', to: 'now' }))
+      }
+    >
+      Last 1 hour
+    </button>
+  ),
 }));
 
 // jsdom has no layout, so the real hook measures 0x0 and renders no panel
@@ -174,16 +188,44 @@ describe('TimeNavigator', () => {
     fireEvent.click(screen.getByText('Zoom in the navigator'));
     expect(view()).toBe('now-12h to now');
 
-    fireEvent.click(screen.getByText('Zoom out'));
-    fireEvent.click(screen.getByText('Zoom out'));
+    fireEvent.click(screen.getByText('Zoom out the navigator'));
+    fireEvent.click(screen.getByText('Zoom out the navigator'));
     expect(view()).toBe('now-2d to now');
     expect(outer()).toBe('now-6h to now');
+  });
+
+  it('moves its own time range by half its span', () => {
+    renderNavigator();
+    const viewFrom = () => Number(screen.getByTestId('view-from').textContent);
+    const start = viewFrom();
+
+    fireEvent.click(screen.getByText('Move the navigator back'));
+    expect(viewFrom()).toBe(start - 12 * hour);
+
+    fireEvent.click(screen.getByText('Move the navigator forward'));
+    expect(view()).toBe('now-1d to now');
+    expect(outer()).toBe('now-6h to now');
+  });
+
+  it('sets its own time range from the calendar button', () => {
+    renderNavigator();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Navigator time range: Last 24 hours',
+      }),
+    );
+    fireEvent.click(screen.getByText('Last 1 hour'));
+
+    expect(view()).toBe('now-1h to now');
+    expect(outer()).toBe('now-6h to now');
+    expect(screen.queryByText('Last 1 hour')).toBeNull();
   });
 
   it('frames the selection when asked to show it', () => {
     renderNavigator();
 
-    fireEvent.click(screen.getByText('Show the selected time range'));
+    fireEvent.click(screen.getByText('Zoom in and center on selection'));
 
     // The selection is the last 6 hours, so a view four times as wide stops at now
     expect(view()).toBe('now-1d to now');

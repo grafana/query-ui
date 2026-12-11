@@ -11,6 +11,10 @@ export {
   TimeNavigator,
   type TimeNavigatorProps,
 } from './components/time-navigator/TimeNavigator';
+export {
+  TimeNavigatorToggleButton,
+  type TimeNavigatorToggleButtonProps,
+} from './components/time-navigator/TimeNavigatorToggleButton';
 export { VariableValueCombobox } from './components/VariableValueCombobox/VariableValueCombobox';
 export { VariableValueMultiCombobox } from './components/VariableValueMultiCombobox/VariableValueMultiCombobox';
 export { type VizConfig } from './components/VizPanel/PanelBuilders/types';
