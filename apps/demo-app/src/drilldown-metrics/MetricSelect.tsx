@@ -5,7 +5,7 @@ import { useLocation } from 'react-router-dom';
 
 import { useTimeSeriesConfig } from '../components/sharedVisualizations';
 import { VAR_FILTERS, VAR_METRIC } from './shared/shared';
-import { GRID_TEMPLATE_COLUMNS, layoutOptions, type LayoutMode } from './shared/panelLayout';
+import { GRID_SIZING, layoutOptions, type LayoutMode } from './shared/panelLayout';
 import { useMetricData } from './useMetricData';
 
 /** Caps the number of panels so a large Prometheus instance doesn't fire thousands of queries. */
@@ -78,7 +78,7 @@ export const MetricSelect = React.memo(function MetricSelect() {
       </Stack>
       {metrics.isError && <pre>{metrics.error.message}</pre>}
       {metrics.data && (
-        <GridPanelLayout isLazy templateColumns={GRID_TEMPLATE_COLUMNS[layout]}>
+        <GridPanelLayout isLazy {...GRID_SIZING[layout]}>
           {filteredMetrics.slice(0, MAX_PANELS).map(({ name, index }) => (
             <MetricPanel key={name} metric={name} dsUid={ds} index={index} />
           ))}

@@ -4,6 +4,7 @@ import { TimeRangeContextProvider, UrlStateProvider } from '@grafana/query-ui';
 
 import { AdhocFiltersDemoPage } from './pages/AdhocFiltersDemoPage';
 import { DataTransformerDemoPage } from './pages/DataTransformerDemoPage';
+import { FillHeightGridDemoPage } from './pages/FillHeightGridDemoPage';
 import { HomePage } from './pages/HomePage';
 import { LazyGridDemoPage } from './pages/LazyGridDemoPage';
 import { ManySeriesDemoPage } from './pages/ManySeriesDemoPage';
@@ -28,6 +29,10 @@ export function App() {
                 element={<PanelGridLayoutDemoPage />}
               />
               <Route path="/lazy-grid-demo" element={<LazyGridDemoPage />} />
+              <Route
+                path="/fill-height-grid-demo"
+                element={<FillHeightGridDemoPage />}
+              />
               <Route
                 path="/single-panel-demo"
                 element={<SinglePanelDemoPage />}

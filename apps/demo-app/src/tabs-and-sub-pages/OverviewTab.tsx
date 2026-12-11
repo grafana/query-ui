@@ -35,12 +35,12 @@ function RequestsGraph() {
 export function OverviewTab() {
   return (
     <DemoPage>
-      <GridPanelLayout templateColumns="repeat(3, 1fr)" autoRows="140px">
+      <GridPanelLayout columns={3} rowHeight={140}>
         {stats.map((stat) => (
           <StatPanel key={stat.title} {...stat} />
         ))}
       </GridPanelLayout>
-      <GridPanelLayout templateColumns="1fr" autoRows="320px">
+      <GridPanelLayout columns={1}>
         <RequestsGraph />
       </GridPanelLayout>
     </DemoPage>

@@ -123,11 +123,7 @@ export function PresetsDemo() {
             <Text element="h2" variant="h3">
               {group.title}
             </Text>
-            <GridPanelLayout
-              templateColumns={`repeat(auto-fill, minmax(${group.minWidth}px, 1fr))`}
-              autoRows="260px"
-              isLazy
-            >
+            <GridPanelLayout minColumnWidth={group.minWidth} rowHeight={260} isLazy>
               {Object.entries<VizConfig>(vizConfigPresets[group.key]).map(([key, vizConfig]) => (
                 <PresetPanel
                   key={key}
@@ -143,7 +139,7 @@ export function PresetsDemo() {
           <Text element="h2" variant="h3">
             Extending presets
           </Text>
-          <GridPanelLayout templateColumns="repeat(auto-fill, minmax(480px, 1fr))" autoRows="260px" isLazy>
+          <GridPanelLayout minColumnWidth={480} rowHeight={260} isLazy>
             {extendedPresets.map(({ title, code, vizConfig, data }) => (
               <PresetPanel key={title} title={title} description={`\`${code}\``} vizConfig={vizConfig} data={data} />
             ))}

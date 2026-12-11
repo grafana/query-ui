@@ -4,7 +4,7 @@ import { Button, Combobox, Field, LoadingPlaceholder, RadioButtonGroup, Stack } 
 import React, { useMemo, useState } from 'react';
 
 import { plainTimeSeriesGraph, useTimeSeriesConfig } from '../../components/sharedVisualizations';
-import { GRID_TEMPLATE_COLUMNS, layoutOptions, type LayoutMode } from '../shared/panelLayout';
+import { GRID_SIZING, layoutOptions, type LayoutMode } from '../shared/panelLayout';
 import { useMetricData } from '../useMetricData';
 
 /** Labels that describe the metric itself rather than a dimension worth breaking down by. */
@@ -65,7 +65,7 @@ export function BreakdownTab({ metric, dsUid }: BreakdownTabProps) {
         <LabelValuePanels metric={metric} dsUid={dsUid} label={activeLabel} layout={layout} />
       ) : (
         labels.length > 0 && (
-          <GridPanelLayout isLazy templateColumns={GRID_TEMPLATE_COLUMNS[layout]}>
+          <GridPanelLayout isLazy {...GRID_SIZING[layout]}>
             {labels.map((label) => (
               <BreakdownPanel key={label} metric={metric} dsUid={dsUid} label={label} onSelect={setSelectedLabel} />
             ))}
@@ -122,7 +122,7 @@ function LabelValuePanels({ metric, dsUid, label, layout }: LabelValuePanelsProp
           ? `Showing ${MAX_PANELS} of ${panels.length} values of ${label}`
           : `${panels.length} values of ${label}`}
       </span>
-      <GridPanelLayout isLazy templateColumns={GRID_TEMPLATE_COLUMNS[layout]}>
+      <GridPanelLayout isLazy {...GRID_SIZING[layout]}>
         {panels.slice(0, MAX_PANELS).map((panel, index) => (
           <SeriesPanel
             key={panel.title}
