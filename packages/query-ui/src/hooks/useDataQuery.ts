@@ -19,6 +19,7 @@ import { getRunRequest } from '@grafana/runtime';
 import type { DataQuery, DataSourceRef } from '@grafana/schema';
 
 import { AdhocFiltersContext } from '../filters/AdhocFiltersContext';
+import { dataRequestId } from './dataRequestId';
 import { useTimeRange } from './useTimeRange';
 
 export interface DataQueryOptions<T extends DataQuery> {
@@ -60,9 +61,10 @@ export function useDataQuery<T extends DataQuery>(
   const queryKey = [dataQueryKey, queries, timeRangeKey, timeZone, filters];
   const enabled = dsQuery.data != null && options.enabled !== false;
 
-  // The request carries the query's hash as its id, so anything holding the
-  // resulting PanelData (like VizPanel) can find the query and cancel it.
-  const requestId = hashKey(queryKey);
+  // The request id is a short hash of the query's hash, so anything holding the
+  // resulting PanelData (like VizPanel) can find the query and cancel it. The
+  // query hash itself holds every query and would end up in the request URL.
+  const requestId = dataRequestId(hashKey(queryKey));
 
   const queryOptions: UseQueryOptions<PanelData> = {
     enabled,
