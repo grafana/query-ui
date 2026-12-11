@@ -72,8 +72,22 @@ export const UrlStateContext = createContext<UrlStateContextValue | undefined>(
 export interface UrlStateProviderProps {
   /**
    * Registry to share with the subtree. Omit to create one for this provider.
+   * A registry passed here keeps its own options: `namespace` and
+   * `excludeFromNamespace` only apply to the registry this provider creates.
    */
   registry?: UrlKeyManager;
+  /**
+   * Prefix for every url key below, as `<namespace>-<key>`, so an app embedded
+   * in another keeps its keys apart from the host's: with `namespace="gmd"`,
+   * `metric` syncs to `gmd-metric`. Read once, on mount.
+   */
+  namespace?: string;
+  /**
+   * Url keys that keep their name under a `namespace`. Defaults to `from`,
+   * `to` and `timezone`, so the time range stays shared with the host. Read
+   * once, on mount.
+   */
+  excludeFromNamespace?: readonly string[];
   children: React.ReactNode;
 }
 
@@ -87,12 +101,19 @@ export interface UrlStateProviderProps {
  *
  * Nested consumers that want the same url key take a numbered one instead —
  * see {@link UrlKeyManager}.
+ *
+ * An app embedded in another can pass a `namespace` to keep its url keys apart
+ * from the host's.
  */
 export function UrlStateProvider({
   registry,
+  namespace,
+  excludeFromNamespace,
   children,
 }: UrlStateProviderProps) {
-  const [ownRegistry] = useState(() => new UrlKeyManager());
+  const [ownRegistry] = useState(
+    () => new UrlKeyManager({ namespace, excludeFromNamespace }),
+  );
   const location = useLocation();
   const navigate = useNavigate();
 

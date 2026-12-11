@@ -56,7 +56,10 @@ export {
 } from './time/TimeRangeContext';
 export { TimeRangeContextPicker } from './time/TimeRangeContextPicker';
 export { TimeRangeRefresh } from './time/TimeRangeRefresh';
-export { UrlKeyManager as UrlStateRegistry } from './url/UrlKeyMapper';
+export {
+  UrlKeyManager as UrlStateRegistry,
+  type UrlKeyManagerOptions as UrlStateRegistryOptions,
+} from './url/UrlKeyMapper';
 export {
   type UrlStateContextValue as UrlState,
   UrlStateContext,
