@@ -27,6 +27,11 @@ export {
   type AdhocFiltersContextState,
   AdhocFiltersProvider,
   type AdhocFiltersProviderProps,
+  type TagKeysProvider,
+  type TagKeysProviderInput,
+  type TagProviderResult,
+  type TagValuesProvider,
+  type TagValuesProviderInput,
 } from './filters/AdhocFiltersContext';
 export {
   AdhocFiltersVariable,
