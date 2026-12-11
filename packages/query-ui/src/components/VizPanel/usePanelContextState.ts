@@ -13,6 +13,7 @@ import type {
   VizLegendOptions,
 } from '@grafana/ui';
 
+import { useCursorSync } from '../../cursorSync/CursorSyncContext';
 import { changeSeriesColorConfigFactory } from './colorSeriesConfigFactory';
 import { seriesVisibilityConfigFactory } from './seriesVisibilityConfigFactory';
 
@@ -31,10 +32,14 @@ export interface PanelContextStateOptions {
 // app or a test, gets one shared bus so panels still see each other's events.
 const fallbackEventBus = new EventBusSrv();
 
+// The events scope of panels outside a CursorSyncProvider, matching Scenes
+const globalEventsScope = '__global_';
+
 /**
  * Builds the PanelContext value for VizPanel. Legend interactions (series
  * color, series visibility, legend sort) change the panel's field config or
- * options through the callbacks from useVizPanel.
+ * options through the callbacks from useVizPanel. Cursor sync comes from the
+ * nearest CursorSyncProvider, and is off without one.
  */
 export function usePanelContextState({
   fieldConfig,
@@ -96,14 +101,17 @@ export function usePanelContextState({
     [options, onOptionsChange],
   );
 
-  const eventBus = getAppEvents() ?? fallbackEventBus;
+  const cursorSync = useCursorSync();
+  const eventBus = cursorSync?.eventBus ?? getAppEvents() ?? fallbackEventBus;
+  const eventsScope = cursorSync?.eventsScope ?? globalEventsScope;
+  const syncMode = cursorSync?.sync ?? DashboardCursorSync.Off;
 
   return useMemo(
     () => ({
-      eventsScope: '__global_',
+      eventsScope,
       eventBus,
       app: CoreApp.Unknown,
-      sync: () => DashboardCursorSync.Off,
+      sync: () => syncMode,
       onSeriesColorChange,
       onToggleSeriesVisibility,
       onToggleLegendSort,
@@ -111,7 +119,9 @@ export function usePanelContextState({
       onInstanceStateChange: setInstanceState,
     }),
     [
+      eventsScope,
       eventBus,
+      syncMode,
       onSeriesColorChange,
       onToggleSeriesVisibility,
       onToggleLegendSort,

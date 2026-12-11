@@ -15,6 +15,10 @@ export { vizConfigPresets } from './components/VizPanel/presets';
 export { useVizPanel } from './components/VizPanel/useVizPanel';
 export { VizPanel, type VizPanelProps } from './components/VizPanel/VizPanel';
 export {
+  CursorSyncProvider,
+  type CursorSyncProviderProps,
+} from './cursorSync/CursorSyncContext';
+export {
   AdHocFilterEditor,
   type AdHocFilterEditorProps,
 } from './filters/AdHocFilterEditor';
