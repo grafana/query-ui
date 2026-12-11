@@ -44,7 +44,12 @@ export function useDataQuery<T extends DataQuery>(
   const interpolate = (value: string) => value; // TODO: use actual variable interpolation
   const timeRange = timeRangeCtx.value;
   const staleTime = options.staleTime ?? 30000;
-  const filters = adhocFiltersCtx?.filters;
+  // In manual mode the queries hold the filters themselves, so sending them
+  // too would make the data source apply them twice.
+  const filters =
+    adhocFiltersCtx?.applyMode === 'manual'
+      ? undefined
+      : adhocFiltersCtx?.filters;
   const timeZone = timeRangeCtx.timeZone;
 
   const dsRef = findFirstDatasource(options.queries);

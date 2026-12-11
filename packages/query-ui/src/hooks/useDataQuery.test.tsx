@@ -17,6 +17,7 @@ import type { DataQuery, TimeZone } from '@grafana/schema';
 
 import type { VizConfig } from '../components/VizPanel/PanelBuilders/types';
 import { useVizPanel } from '../components/VizPanel/useVizPanel';
+import { AdhocFiltersProvider } from '../filters/AdhocFiltersContext';
 import { TimeRangeContextProvider } from '../time/TimeRangeContext';
 import { type DataQueryOptions, useDataQuery } from './useDataQuery';
 import { useTimeRange } from './useTimeRange';
@@ -74,7 +75,16 @@ function seriesValue(data: PanelData | undefined) {
 
 let queryClient: QueryClient;
 
-function renderDataQuery({ timeZone }: { timeZone?: TimeZone } = {}) {
+type Wrapper = (props: { children: React.ReactNode }) => React.ReactElement;
+
+function renderDataQuery({
+  timeZone,
+  outerWrapper: OuterWrapper = ({ children }) => <>{children}</>,
+}: {
+  timeZone?: TimeZone;
+  /** Rendered inside `TimeRangeContextProvider`, around the hook. */
+  outerWrapper?: Wrapper;
+} = {}) {
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -82,7 +92,7 @@ function renderDataQuery({ timeZone }: { timeZone?: TimeZone } = {}) {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <TimeRangeContextProvider timeZone={timeZone}>
-        {children}
+        <OuterWrapper>{children}</OuterWrapper>
       </TimeRangeContextProvider>
     </QueryClientProvider>
   );
@@ -220,5 +230,40 @@ describe('useDataQuery', () => {
     );
     expect(requests[0].observed).toBe(false);
     expect(result.current.query.data?.series).toEqual([]);
+  });
+
+  describe('ad hoc filters', () => {
+    const initialFilters = [{ key: 'job', operator: '=', value: 'api' }];
+
+    it('sends the filters in auto mode', async () => {
+      renderDataQuery({
+        outerWrapper: ({ children }) => (
+          <AdhocFiltersProvider initialFilters={initialFilters}>
+            {children}
+          </AdhocFiltersProvider>
+        ),
+      });
+
+      await waitFor(() => expect(requests).toHaveLength(1));
+
+      expect(requestArgs[0].filters).toEqual(initialFilters);
+    });
+
+    it('does not send the filters in manual mode', async () => {
+      renderDataQuery({
+        outerWrapper: ({ children }) => (
+          <AdhocFiltersProvider
+            applyMode="manual"
+            initialFilters={initialFilters}
+          >
+            {children}
+          </AdhocFiltersProvider>
+        ),
+      });
+
+      await waitFor(() => expect(requests).toHaveLength(1));
+
+      expect(requestArgs[0].filters).toBeUndefined();
+    });
   });
 });

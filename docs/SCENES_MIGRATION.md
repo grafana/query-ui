@@ -111,6 +111,16 @@ Scenes declares variables on the scene and renders them in `controls`. In query-
 
 `AdhocFiltersProvider` interpolates its own `datasource`, so `$ds` works there. `useDataQuery` applies the filters from the closest provider.
 
+`useDataQuery` sends the filters of the closest provider in `request.filters`, and the data source adds them to every query. That matches the Scenes default, `applyMode: 'auto'`. For a Scenes variable with `applyMode: 'manual'`, set `applyMode="manual"` on the provider. `useDataQuery` then sends no filters, and you put them in each query yourself with `AdhocFiltersVariable` and `${filters}`:
+
+```tsx
+<AdhocFiltersProvider datasource={{ uid: '${ds}' }} applyMode="manual">
+  <AdhocFiltersVariable name="filters">
+    <Page />
+  </AdhocFiltersVariable>
+</AdhocFiltersProvider>
+```
+
 ## SceneApp to react-router
 
 A `SceneAppPage` with tabs and drilldowns becomes plain routes. Mount the variables above `<Routes>` so every page shares them:
