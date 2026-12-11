@@ -1,8 +1,10 @@
 export {
   HOST_COMPONENTS,
   type HostComponentName,
+  SCRIPT_MODULES,
   type ScriptElement,
   type ScriptHostContext,
+  type ScriptModuleName,
   type ScriptNode,
   type ScriptQuery,
   type ScriptQueryResult,

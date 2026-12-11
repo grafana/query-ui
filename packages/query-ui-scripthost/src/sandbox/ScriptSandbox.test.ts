@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { findElements, handlerId, textOf } from '../test/helpers';
-import type { ScriptQueryResult } from './api';
+import { SCRIPT_MODULES, type ScriptQueryResult } from './api';
 import {
   DEFAULT_LIMITS,
   ScriptError,
@@ -58,7 +58,7 @@ describe('ScriptSandbox', () => {
   describe('rendering', () => {
     it('serializes host components, props and text from TSX', async () => {
       const { sandbox } = await load(`
-        import { Stack, Text } from '@grafana/dashboard';
+        import { Stack, Text } from '@grafana/ui';
         export default function Dashboard() {
           return (
             <Stack gap={2} direction="column">
@@ -356,7 +356,50 @@ describe('ScriptSandbox', () => {
       expect(error.phase).toBe('compile');
     });
 
-    it('only allows importing @grafana/dashboard', async () => {
+    it.each(Object.entries(SCRIPT_MODULES))(
+      'serves %s with exactly its listed exports',
+      async (moduleName, names) => {
+        const { sandbox } = await load(`
+          import * as mod from '${moduleName}';
+          export default function D() {
+            return Object.keys(mod).filter((k) => k !== 'default').sort().join(',');
+          }
+        `);
+
+        expect(textOf(sandbox.render(hostContext).tree)).toBe(
+          [...names].sort().join(','),
+        );
+      },
+    );
+
+    it('renders components and hooks imported from all three modules', async () => {
+      const { sandbox } = await load(`
+        import { useState } from '@grafana/react';
+        import { Stack, Text } from '@grafana/ui';
+        import { Panel, useTimeRange } from '@grafana/query-ui';
+        export default function D() {
+          const [title] = useState('CPU');
+          return <Stack><Text>{useTimeRange().from}</Text><Panel title={title} /></Stack>;
+        }
+      `);
+
+      const { tree } = sandbox.render(hostContext);
+      expect(textOf(tree)).toBe('now-6h');
+      expect(findElements(tree, 'Panel')[0]?.props).toEqual({ title: 'CPU' });
+    });
+
+    it('names the right module when a script imports from the wrong one', async () => {
+      const { sandbox } = await load(`
+        import { Stack } from '@grafana/query-ui';
+        export default function D() { return <Stack />; }
+      `);
+
+      expect(renderError(sandbox).message).toContain(
+        '"Stack" is not exported by "@grafana/query-ui". Import it from "@grafana/ui".',
+      );
+    });
+
+    it('rejects modules other than the script modules', async () => {
       // The import has to be used: sucrase drops unused imports, as TypeScript does.
       const error = await loadError(`
         import { useEffect } from 'react';
@@ -364,8 +407,22 @@ describe('ScriptSandbox', () => {
       `);
 
       expect(error.phase).toBe('load');
-      expect(error.message).toContain('Cannot import "react"');
+      expect(error.message).toContain(
+        'Cannot import "react". Scripts can import "@grafana/react", "@grafana/ui", "@grafana/query-ui".',
+      );
     });
+
+    it.each(['@grafana/dashboard', 'constructor', '__proto__'])(
+      'rejects the module name %s',
+      async (moduleName) => {
+        const error = await loadError(`
+          import { Stack } from '${moduleName}';
+          export default function D() { return <Stack />; }
+        `);
+
+        expect(error.message).toContain(`Cannot import "${moduleName}"`);
+      },
+    );
 
     it('requires a default-exported component', async () => {
       const error = await loadError(`export const value = 1;`);

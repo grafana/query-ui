@@ -20,7 +20,7 @@ pnpm run lint       # Run eslint over src/
 | ------------------------------ | ------------------------------------------------------------------------ |
 | `src/sandbox/prelude.ts`       | Runs inside QuickJS: JSX factory, hooks, handler ids, tree serialization |
 | `src/sandbox/ScriptSandbox.ts` | Host side of the VM: compile, limits, JSON-only calls                    |
-| `src/sandbox/api.ts`           | The script contract: component names and serialized types                |
+| `src/sandbox/api.ts`           | The script contract: module exports and serialized types                 |
 | `src/renderer/ScriptNodes.tsx` | Allowlisted host components and prop validation                          |
 | `src/renderer/vizConfig.ts`    | Panel option and field config allowlists                                 |
 | `src/ScriptHost.ts`            | External store wrapping one sandbox                                      |
@@ -33,7 +33,7 @@ The renderer is the security boundary. When you add a component or prop:
 - Read every prop through the readers in `src/renderer/props.ts`. Never spread script props onto a React or DOM element.
 - Never accept `className`, `style`, `href`, `src`, HTML strings or `dangerouslySetInnerHTML` from a script.
 - Pass handlers only plain values (strings, numbers, booleans, null), never DOM events or host objects.
-- Add the name to `HOST_COMPONENTS` in `src/sandbox/api.ts` and cover the new prop handling with a test.
+- Add the name to `HOST_COMPONENTS` and to its module in `SCRIPT_MODULES` (`src/sandbox/api.ts`), and cover the new prop handling with a test. Components that map to `@grafana/ui` go in `@grafana/ui`; query-ui ones go in `@grafana/query-ui`.
 
 ## Package Conventions
 

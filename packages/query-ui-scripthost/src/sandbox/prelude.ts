@@ -1,4 +1,4 @@
-import { HOST_COMPONENTS } from './api';
+import { HOST_COMPONENTS, SCRIPT_MODULES } from './api';
 
 /**
  * Source evaluated inside the QuickJS context before any dashboard script.
@@ -12,6 +12,9 @@ import { HOST_COMPONENTS } from './api';
  * Functions found in props become `{ $fn: id }` references. The host calls
  * `__invoke(id, argsJson)` when the user interacts, then renders again if the
  * script changed state.
+ *
+ * `require` serves one object per entry in `SCRIPT_MODULES`. Every export is
+ * also a global, so scripts that skip the imports still work.
  */
 export const PRELUDE = `
 (function () {
@@ -19,9 +22,8 @@ export const PRELUDE = `
   var MAX_NODES = 5000;
   var MAX_DEPTH = 64;
 
-  var api = {};
-  ${JSON.stringify(HOST_COMPONENTS)}.forEach(function (name) { api[name] = name; });
-  api.Fragment = '#fragment';
+  var FRAGMENT = '#fragment';
+  var runtime = { Fragment: FRAGMENT };
 
   function h(type, props) {
     var children = [];
@@ -34,7 +36,7 @@ export const PRELUDE = `
     }
     return { $$el: true, type: type, key: key, props: props, children: children };
   }
-  api.h = h;
+  runtime.h = h;
 
   var hookStore = new Map();
   var visited = null;
@@ -58,7 +60,7 @@ export const PRELUDE = `
     if (!current) throw new Error(name + ' can only be called while a component renders');
   }
 
-  api.useState = function (initial) {
+  runtime.useState = function (initial) {
     assertInRender('useState');
     var slots = current.slots;
     var i = current.index++;
@@ -73,14 +75,14 @@ export const PRELUDE = `
     return [slots[i], setState];
   };
 
-  api.useQuery = function (query) {
+  runtime.useQuery = function (query) {
     assertInRender('useQuery');
     var key = stableStringify(query);
     queryRequests[key] = query;
     return queryResults.get(key) || { state: 'loading', series: [] };
   };
 
-  api.useTimeRange = function () {
+  runtime.useTimeRange = function () {
     return hostContext.timeRange;
   };
 
@@ -149,7 +151,7 @@ export const PRELUDE = `
       return;
     }
 
-    if (el.type === api.Fragment) {
+    if (el.type === FRAGMENT) {
       resolveChildren(el.children, path, depth + 1).forEach(function (n) { out.push(n); });
       return;
     }
@@ -166,14 +168,44 @@ export const PRELUDE = `
     });
   }
 
+  var hostComponents = new Set(${JSON.stringify(HOST_COMPONENTS)});
+  var moduleExports = ${JSON.stringify(SCRIPT_MODULES)};
+  var exportedBy = new Map();
+  var modules = new Map();
+
+  Object.keys(moduleExports).forEach(function (moduleName) {
+    moduleExports[moduleName].forEach(function (name) { exportedBy.set(name, moduleName); });
+  });
+
+  Object.keys(moduleExports).forEach(function (moduleName) {
+    var exports = {};
+    moduleExports[moduleName].forEach(function (name) {
+      var value = hostComponents.has(name) ? name : runtime[name];
+      if (value === undefined) throw new Error('Module "' + moduleName + '" lists "' + name + '", which the prelude does not define');
+      exports[name] = value;
+      g[name] = value;
+    });
+    // Sucrase reads named imports as properties at the point of use. Without
+    // this check, a name imported from the wrong module renders as an unknown
+    // component or fails as "not a function", which doesn't say what to fix.
+    modules.set(moduleName, new Proxy(exports, {
+      get: function (target, key) {
+        if (typeof key === 'string' && !(key in target) && exportedBy.has(key)) {
+          throw new Error('"' + key + '" is not exported by "' + moduleName + '". Import it from "' + exportedBy.get(key) + '".');
+        }
+        return target[key];
+      },
+    }));
+  });
+
   var Root = null;
 
   g.__load = function (code) {
     var module = { exports: {} };
     var factory = new Function('require', 'module', 'exports', code);
     factory(function (name) {
-      if (name === '@grafana/dashboard') return api;
-      throw new Error('Cannot import "' + name + '". Only "@grafana/dashboard" is available.');
+      if (modules.has(name)) return modules.get(name);
+      throw new Error('Cannot import "' + name + '". Scripts can import ' + Array.from(modules.keys()).map(function (m) { return '"' + m + '"'; }).join(', ') + '.');
     }, module, module.exports);
     Root = module.exports.default || module.exports;
     if (typeof Root !== 'function') throw new Error('The script must export a default function component');
@@ -214,7 +246,5 @@ export const PRELUDE = `
     warn: function () { __hostLog('warn', format(arguments)); },
     error: function () { __hostLog('error', format(arguments)); },
   };
-
-  Object.keys(api).forEach(function (k) { g[k] = api[k]; });
 })();
 `;

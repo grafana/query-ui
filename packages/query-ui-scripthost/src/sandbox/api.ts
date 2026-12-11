@@ -1,10 +1,38 @@
 /**
  * The contract between a dashboard script and the host.
  *
- * Scripts import these names from `@grafana/dashboard`. Each host component
- * maps to a query-ui or @grafana/ui component in `renderer/components.tsx`,
- * which validates every prop. Anything not listed here is rejected.
+ * Scripts import from these modules, each named after the package its exports
+ * stand in for. Components map to `@grafana/ui` or query-ui components in
+ * `renderer/ScriptNodes.tsx`, which validates every prop. The other exports
+ * are defined inside the sandbox by `prelude.ts`. Anything not listed here is
+ * rejected.
  */
+export const SCRIPT_MODULES = {
+  /** The JSX factory and component state. */
+  '@grafana/react': ['Fragment', 'h', 'useState'],
+  /** Layout, text and controls, each mapped to a Grafana UI component. */
+  '@grafana/ui': [
+    'Badge',
+    'Box',
+    'Button',
+    'RadioButtonGroup',
+    'Stack',
+    'Switch',
+    'Text',
+  ],
+  /** The panel grid, panels and data hooks, mapped to query-ui. */
+  '@grafana/query-ui': [
+    'Grid',
+    'GridItem',
+    'Panel',
+    'useQuery',
+    'useTimeRange',
+  ],
+} as const;
+
+export type ScriptModuleName = keyof typeof SCRIPT_MODULES;
+
+/** The module exports that render through a host component. */
 export const HOST_COMPONENTS = [
   'Grid',
   'GridItem',

@@ -2,7 +2,8 @@
  * Scripts that try to break out of the sandbox. Each one should end in a
  * contained error or a harmless render, never in host access.
  */
-export const escapeAttemptsScript = String.raw`import { Stack, Text, Badge, h } from '@grafana/dashboard';
+export const escapeAttemptsScript = String.raw`import { h } from '@grafana/react';
+import { Badge, Stack, Text } from '@grafana/ui';
 
 function probe(name: string, fn: () => unknown) {
   try {
@@ -45,7 +46,8 @@ export default function EscapeAttempts() {
 }
 `;
 
-export const infiniteLoopScript = String.raw`import { Button, Stack, Text, useState } from '@grafana/dashboard';
+export const infiniteLoopScript = String.raw`import { useState } from '@grafana/react';
+import { Button, Stack, Text } from '@grafana/ui';
 
 export default function Spin() {
   const [mode, setMode] = useState('idle');

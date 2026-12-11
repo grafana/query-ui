@@ -72,7 +72,8 @@ export function ScriptNodes({ nodes }: { nodes: ScriptNode[] }) {
               severity="error"
               title={`Unknown component <${node.type.slice(0, 40)}>`}
             >
-              Scripts can only render components from @grafana/dashboard.
+              Scripts can only render components from @grafana/ui and
+              @grafana/query-ui.
             </Alert>
           );
         }

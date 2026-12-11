@@ -1,15 +1,15 @@
 /**
  * A dashboard script as an AI agent would write it. It runs inside the QuickJS
- * sandbox, so it can only use what `@grafana/dashboard` exports.
+ * sandbox, so it can only use what `@grafana/react`, `@grafana/ui` and
+ * `@grafana/query-ui` export.
  *
  * Kept as a string because the app never executes it with the page's own
  * JavaScript engine. Avoid template literals in the script: this file wraps
  * it in one.
  */
-export const serviceHealthScript = String.raw`import {
-  Badge, Box, Button, Grid, GridItem, Panel, RadioButtonGroup, Stack, Switch, Text,
-  useQuery, useState,
-} from '@grafana/dashboard';
+export const serviceHealthScript = String.raw`import { useState } from '@grafana/react';
+import { Badge, Box, Button, RadioButtonGroup, Stack, Switch, Text } from '@grafana/ui';
+import { Grid, GridItem, Panel, useQuery } from '@grafana/query-ui';
 
 const SERVICES = ['checkout', 'payments', 'search', 'auth', 'catalog', 'shipping'];
 

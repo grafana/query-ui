@@ -20,7 +20,9 @@ Render `ScriptedDashboard` inside the query-ui providers your app already uses (
 import { ScriptedDashboard } from '@grafana/query-ui-scripthost';
 
 const source = `
-import { Panel, Button, useState } from '@grafana/dashboard';
+import { useState } from '@grafana/react';
+import { Button } from '@grafana/ui';
+import { Panel } from '@grafana/query-ui';
 
 export default function Dashboard() {
   const [detail, setDetail] = useState(false);
@@ -43,20 +45,21 @@ export function MyPage() {
 
 ## Script API
 
-Scripts import from `@grafana/dashboard`; the same names are also globals. No other module can be imported.
+Scripts import from three modules, each named after the package its exports stand in for. Every export is also a global. No other module can be imported, and importing a name from the wrong module fails with an error that names the right one.
 
-| Export                                 | What it does                                                                                             |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `Grid`, `GridItem`                     | Panel grid (`columns`, `minColumnWidth`, `rowHeight`, `gap`; items take `colSpan`, `rowSpan`)            |
-| `Stack`, `Box`                         | Layout (`direction`, `gap`, `alignItems`, `justifyContent`, `wrap`; `padding`, `border`, `background`)   |
-| `Text`, `Badge`                        | Text and status labels                                                                                   |
-| `Button`, `RadioButtonGroup`, `Switch` | Controls. Handlers get plain values: nothing for `onClick`, the value for `onChange`.                    |
-| `Panel`                                | A query-ui `VizPanel` with `viz`, `title`, `query`, `unit`, `thresholds`, `options`, `actions`, and more |
-| `useState(initial)`                    | Component state, as in React                                                                             |
-| `useQuery(query)`                      | Reduced results for a query: `{ state, series: [{ name, labels, last, mean, min, max }] }`               |
-| `useTimeRange()`                       | The current time range as `{ from, to }` strings                                                         |
+| Module              | Export                                 | What it does                                                                                             |
+| ------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `@grafana/react`    | `useState(initial)`                    | Component state, as in React                                                                             |
+|                     | `h`, `Fragment`                        | The JSX factory. JSX compiles to these, so scripts only import them to call `h` directly.                |
+| `@grafana/ui`       | `Stack`, `Box`                         | Layout (`direction`, `gap`, `alignItems`, `justifyContent`, `wrap`; `padding`, `border`, `background`)   |
+|                     | `Text`, `Badge`                        | Text and status labels                                                                                   |
+|                     | `Button`, `RadioButtonGroup`, `Switch` | Controls. Handlers get plain values: nothing for `onClick`, the value for `onChange`.                    |
+| `@grafana/query-ui` | `Grid`, `GridItem`                     | Panel grid (`columns`, `minColumnWidth`, `rowHeight`, `gap`; items take `colSpan`, `rowSpan`)            |
+|                     | `Panel`                                | A query-ui `VizPanel` with `viz`, `title`, `query`, `unit`, `thresholds`, `options`, `actions`, and more |
+|                     | `useQuery(query)`                      | Reduced results for a query: `{ state, series: [{ name, labels, last, mean, min, max }] }`               |
+|                     | `useTimeRange()`                       | The current time range as `{ from, to }` strings                                                         |
 
-The full list of components and their props is in `src/sandbox/api.ts` and `src/renderer/ScriptNodes.tsx`.
+`SCRIPT_MODULES` in `src/sandbox/api.ts` lists every export by module. The props each component accepts are in `src/renderer/ScriptNodes.tsx`.
 
 ## Security model
 
