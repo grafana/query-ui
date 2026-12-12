@@ -14,6 +14,7 @@ import {
 } from '@grafana/data';
 import { config, getPluginImportUtils } from '@grafana/runtime';
 
+import { dataRequestId } from '../../hooks/dataRequestId';
 import { useTimeRange } from '../../hooks/useTimeRange';
 import { useInterpolator } from '../../variables/interpolation/useInterpolator';
 import { useReplaceVariables } from '../../variables/interpolation/useReplaceVariables';
@@ -163,15 +164,16 @@ export function useVizPanel(props: VizPanelProps) {
   const isLoading =
     plugin === null || panelDataApplied.state === LoadingState.Loading;
 
-  // useDataQuery sets the request id to the query's hash, which finds the query
-  // in the cache. Data from anywhere else has no matching query, so the panel
-  // gets no cancel button. Optional: a panel can render without a QueryClient.
+  // useDataQuery derives the request id from the query's hash, which finds the
+  // query in the cache. Data from anywhere else has no matching query, so the
+  // panel gets no cancel button. Optional: a panel can render without a
+  // QueryClient.
   const queryClient = useContext(QueryClientContext);
   const requestId = rawData?.request?.requestId;
 
   const onCancelQuery = useCallback(() => {
     void queryClient?.cancelQueries({
-      predicate: (query) => query.queryHash === requestId,
+      predicate: (query) => dataRequestId(query.queryHash) === requestId,
     });
   }, [queryClient, requestId]);
 

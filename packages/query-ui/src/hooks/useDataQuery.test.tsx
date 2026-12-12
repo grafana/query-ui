@@ -15,9 +15,11 @@ import { getDataSourceInstance } from '@grafana/plugin-compat/datasources';
 import { getRunRequest } from '@grafana/runtime';
 import type { DataQuery, TimeZone } from '@grafana/schema';
 
+import { CacheProvider } from '../caching/CacheContext';
 import type { VizConfig } from '../components/VizPanel/PanelBuilders/types';
 import { useVizPanel } from '../components/VizPanel/useVizPanel';
 import { TimeRangeContextProvider } from '../time/TimeRangeContext';
+import { dataRequestId } from './dataRequestId';
 import { type DataQueryOptions, useDataQuery } from './useDataQuery';
 import { useTimeRange } from './useTimeRange';
 
@@ -48,6 +50,17 @@ const options: DataQueryOptions<DataQuery> = {
   queries: [{ refId: 'A', datasource: { uid: 'test-ds' } }],
 };
 
+/** A query as large as a testdata raw frame with three days of data. */
+const largeOptions: DataQueryOptions<DataQuery> = {
+  queries: [
+    {
+      refId: 'A',
+      datasource: { uid: 'test-ds' },
+      rawFrameContent: 'x'.repeat(100_000),
+    } as DataQuery,
+  ],
+};
+
 /** One pending request per runRequest call, resolved by the test. */
 let requests: Array<Subject<PanelData>> = [];
 /** The DataQueryRequest of each runRequest call, by index. */
@@ -74,22 +87,28 @@ function seriesValue(data: PanelData | undefined) {
 
 let queryClient: QueryClient;
 
-function renderDataQuery({ timeZone }: { timeZone?: TimeZone } = {}) {
+function renderDataQuery({
+  timeZone,
+  queryOptions = options,
+}: { timeZone?: TimeZone; queryOptions?: DataQueryOptions<DataQuery> } = {}) {
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
 
+  // A cache of its own, so the time range doesn't carry over from the last test.
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      <TimeRangeContextProvider timeZone={timeZone}>
-        {children}
-      </TimeRangeContextProvider>
+      <CacheProvider>
+        <TimeRangeContextProvider timeZone={timeZone}>
+          {children}
+        </TimeRangeContextProvider>
+      </CacheProvider>
     </QueryClientProvider>
   );
 
   return renderHook(
     () => {
-      const query = useDataQuery(options);
+      const query = useDataQuery(queryOptions);
       const panel = useVizPanel({ vizConfig, data: query.data });
       return { query, panel, timeRange: useTimeRange() };
     },
@@ -152,12 +171,23 @@ describe('useDataQuery', () => {
     expect(seriesValue(result.current.query.data)).toBe(2);
   });
 
-  it('uses the query hash as the request id', async () => {
+  it('derives the request id from the query hash', async () => {
     renderDataQuery();
 
     await waitFor(() => expect(requests).toHaveLength(1));
 
-    expect(requestArgs[0].requestId).toMatch(/^\["data",/);
+    const [query] = queryClient.getQueryCache().findAll({ queryKey: ['data'] });
+    expect(requestArgs[0].requestId).toBe(dataRequestId(query.queryHash));
+  });
+
+  it('sends a short request id for a large query', async () => {
+    renderDataQuery({ queryOptions: largeOptions });
+
+    await waitFor(() => expect(requests).toHaveLength(1));
+
+    const [query] = queryClient.getQueryCache().findAll({ queryKey: ['data'] });
+    expect(query.queryHash.length).toBeGreaterThan(100_000);
+    expect(requestArgs[0].requestId).toMatch(/^[0-9a-f]{16}$/);
   });
 
   it('sends the time zone of the time range provider', async () => {
@@ -178,32 +208,38 @@ describe('useDataQuery', () => {
     expect(requestArgs[0].timezone).toBe('browser');
   });
 
-  it('the panel cancel aborts a refresh and keeps the previous data', async () => {
-    const { result } = renderDataQuery();
+  it.each([
+    ['a query', options],
+    ['a large query', largeOptions],
+  ])(
+    'the panel cancel aborts a refresh of %s and keeps the previous data',
+    async (_name, queryOptions) => {
+      const { result } = renderDataQuery({ queryOptions });
 
-    await waitFor(() => expect(requests).toHaveLength(1));
-    act(() => respond(0, 1));
-    await waitFor(() =>
-      expect(result.current.query.data?.state).toBe(LoadingState.Done),
-    );
+      await waitFor(() => expect(requests).toHaveLength(1));
+      act(() => respond(0, 1));
+      await waitFor(() =>
+        expect(result.current.query.data?.state).toBe(LoadingState.Done),
+      );
 
-    vi.setSystemTime(new Date('2026-01-01T12:02:00Z'));
-    act(() => result.current.timeRange.onRefresh());
-    await waitFor(() => expect(requests).toHaveLength(2));
+      vi.setSystemTime(new Date('2026-01-01T12:02:00Z'));
+      act(() => result.current.timeRange.onRefresh());
+      await waitFor(() => expect(requests).toHaveLength(2));
 
-    // The previous data stands in, but its request id points at the new query.
-    expect(result.current.query.data?.request?.requestId).toBe(
-      requestArgs[1].requestId,
-    );
-    expect(requests[1].observed).toBe(true);
+      // The previous data stands in, but its request id points at the new query.
+      expect(result.current.query.data?.request?.requestId).toBe(
+        requestArgs[1].requestId,
+      );
+      expect(requests[1].observed).toBe(true);
 
-    act(() => result.current.panel.onCancelQuery?.());
+      act(() => result.current.panel.onCancelQuery?.());
 
-    await waitFor(() => expect(result.current.query.isFetching).toBe(false));
-    expect(requests[1].observed).toBe(false);
-    expect(result.current.query.data?.state).toBe(LoadingState.Done);
-    expect(seriesValue(result.current.query.data)).toBe(1);
-  });
+      await waitFor(() => expect(result.current.query.isFetching).toBe(false));
+      expect(requests[1].observed).toBe(false);
+      expect(result.current.query.data?.state).toBe(LoadingState.Done);
+      expect(seriesValue(result.current.query.data)).toBe(1);
+    },
+  );
 
   it('resolves to an empty result when canceled before any data', async () => {
     const { result } = renderDataQuery();
