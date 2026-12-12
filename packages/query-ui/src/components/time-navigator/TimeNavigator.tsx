@@ -230,7 +230,7 @@ const getStyles = (theme: GrafanaTheme2) => ({
     display: 'flex',
     flexDirection: 'column',
     gap: theme.spacing(1),
-    padding: theme.spacing(1),
+    padding: theme.spacing(1, 1, 1.25, 1),
     background: theme.colors.background.primary,
     border: `1px solid ${theme.components.panel.borderColor}`,
     borderRadius: theme.shape.radius.default,
