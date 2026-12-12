@@ -4,6 +4,7 @@ import { ManySeriesDemo } from 'components/ManySeriesDemo';
 import { PanelGridLayoutDemo } from 'components/PanelGridLayoutDemo';
 import { PresetsDemo } from 'components/PresetsDemo';
 import { SlowQueryDemo } from 'components/SlowQueryDemo';
+import { TimeNavigatorDemo } from 'components/TimeNavigatorDemo';
 import { VariablesDemo } from 'components/VariablesDemo';
 import { DrilldownMetrics } from 'drilldown-metrics/DrilldownMetrics';
 import { ScriptedDashboardDemo } from 'scripted-dashboard/ScriptedDashboardDemo';
@@ -29,5 +30,6 @@ export const demos: DemoScenario[] = [
   { route: 'many-series-demo', label: 'Many series demo', component: ManySeriesDemo },
   { route: 'tabs-and-sub-pages-demo', label: 'Tabs and sub pages demo', component: TabsAndSubPagesDemo },
   { route: 'presets-demo', label: 'Visualization presets demo', component: PresetsDemo },
+  { route: 'time-navigator-demo', label: 'Time navigator demo', component: TimeNavigatorDemo },
   { route: 'scripted-dashboard', label: 'Scripted dashboard (QuickJS sandbox)', component: ScriptedDashboardDemo },
 ];
