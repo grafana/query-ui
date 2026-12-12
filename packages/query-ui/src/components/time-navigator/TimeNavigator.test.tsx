@@ -38,7 +38,6 @@ vi.mock('@grafana/runtime', () => ({
 
 // The real module imports uPlot's CSS, which jsdom can't load
 vi.mock('@grafana/ui', () => ({
-  DEFAULT_ANNOTATION_COLOR: 'rgba(0, 211, 255, 1)',
   getPortalContainer: () => document.body,
   Icon: () => null,
   IconButton: ({

@@ -12,13 +12,11 @@ import {
   type GrafanaTheme2,
   intervalToAbbreviatedDurationString,
 } from '@grafana/data';
-import { DEFAULT_ANNOTATION_COLOR, Icon, useStyles2 } from '@grafana/ui';
+import { Icon, useStyles2 } from '@grafana/ui';
 
 import { clamp, overlaps, type PlotArea, timeToX } from './timeNavigatorModel';
 import { useSelectionGestures } from './useSelectionGestures';
 
-/** Height of the bar under the plot that marks the selection, like a region annotation's marker. */
-const markerHeight = 5;
 /** Half the width the drag label is assumed to take, to keep it inside the plot. */
 const labelHalfWidth = 90;
 
@@ -124,12 +122,12 @@ export function TimeNavigatorSelection({
     };
   };
 
-  // Clips the region to the plot, and to the marker strip under it
+  // Clips the region to the plot
   const clipStyle = {
     left: area.left,
     top: area.top,
     width: area.width,
-    height: area.height + markerHeight,
+    height: area.height,
   };
 
   const region = isInView ? (
@@ -147,14 +145,6 @@ export function TimeNavigatorSelection({
         )}
         {isEndVisible && <div className={cx(styles.edge, styles.endEdge)} />}
       </div>
-      <div
-        className={styles.marker}
-        style={{
-          left: left - area.left,
-          width: right - left,
-          top: area.height,
-        }}
-      />
       {isStartVisible && (
         <div
           {...handleProps('resize-start')}
@@ -162,7 +152,10 @@ export function TimeNavigatorSelection({
             styles.handle,
             hover === 'resize-start' && styles.handleActive,
           )}
-          style={{ left: left - area.left, top: area.height / 2 }}
+          style={{
+            left: left - area.left - handleWidth / 2,
+            top: area.height / 2,
+          }}
         />
       )}
       {isEndVisible && (
@@ -173,7 +166,7 @@ export function TimeNavigatorSelection({
             hover === 'resize-end' && styles.handleActive,
           )}
           style={{
-            left: right - area.left - handleWidth,
+            left: right - area.left - handleWidth / 2,
             top: area.height / 2,
           }}
         />
@@ -266,11 +259,11 @@ function formatSelection(
   return `${from} – ${to} (${duration})`;
 }
 
-const handleWidth = 6;
+const handleWidth = 4;
 const handleHeight = 20;
 
 const getStyles = (theme: GrafanaTheme2) => {
-  const color = theme.visualization.getColorByName(DEFAULT_ANNOTATION_COLOR);
+  const color = theme.visualization.getColorByName('light-blue');
 
   return {
     layer: css({
@@ -292,30 +285,24 @@ const getStyles = (theme: GrafanaTheme2) => {
     region: css({
       position: 'absolute',
       top: 0,
-      background: colorManipulator.alpha(color, 0.12),
+      background: colorManipulator.alpha(color, 0.08),
       transition: 'background 150ms ease',
     }),
     regionActive: css({
-      background: colorManipulator.alpha(color, 0.2),
+      background: colorManipulator.alpha(color, 0.15),
     }),
     // Dashed like the edges Grafana draws for a region annotation
     edge: css({
       position: 'absolute',
       top: 0,
       bottom: 0,
-      borderLeft: `2px dashed ${color}`,
+      borderLeft: `1px dashed ${color}`,
     }),
     startEdge: css({
       left: 0,
     }),
     endEdge: css({
       right: 0,
-    }),
-    marker: css({
-      position: 'absolute',
-      height: markerHeight,
-      background: color,
-      borderRadius: theme.shape.radius.default,
     }),
     handle: css({
       position: 'absolute',
@@ -324,16 +311,16 @@ const getStyles = (theme: GrafanaTheme2) => {
       marginTop: -handleHeight / 2,
       background: color,
       borderRadius: theme.shape.radius.default,
-      opacity: 0.7,
+      opacity: 0.6,
       transition: 'opacity 150ms ease',
       '&:focus-visible': {
-        opacity: 1,
+        opacity: 0.8,
         outline: `2px solid ${theme.colors.primary.border}`,
         outlineOffset: 2,
       },
     }),
     handleActive: css({
-      opacity: 1,
+      opacity: 0.8,
     }),
     label: css({
       position: 'absolute',
