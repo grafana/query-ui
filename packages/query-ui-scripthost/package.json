@@ -1,0 +1,69 @@
+{
+  "name": "@grafana/query-ui-scripthost",
+  "version": "0.0.0",
+  "private": false,
+  "description": "Run sandboxed dashboard scripts in QuickJS and render them with query-ui and Grafana UI components",
+  "license": "Apache-2.0",
+  "author": "Grafana Labs",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "eslint src/",
+    "lint:fix": "eslint src/ --fix",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "clean": "rm -rf dist .turbo tsconfig.tsbuildinfo"
+  },
+  "peerDependencies": {
+    "@grafana/query-ui": "workspace:^",
+    "react": "^19"
+  },
+  "dependencies": {
+    "@grafana/data": "^13.2.0",
+    "@grafana/schema": "^13.2.0",
+    "@grafana/ui": "^13.2.0",
+    "@jitl/quickjs-singlefile-browser-release-sync": "0.32.0",
+    "quickjs-emscripten-core": "0.32.0",
+    "sucrase": "3.35.1"
+  },
+  "devDependencies": {
+    "@grafana/query-ui": "workspace:*",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.2",
+    "@testing-library/user-event": "14.6.5",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "@vitejs/plugin-react": "6.0.5",
+    "jsdom": "30.0.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vitest": "4.1.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/grafana/query-ui.git",
+    "directory": "packages/query-ui-scripthost"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "provenance": false
+  }
+}

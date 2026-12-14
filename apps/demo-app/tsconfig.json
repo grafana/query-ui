@@ -20,6 +20,7 @@
     // inherited object rather than merging into it.
     "paths": {
       "@grafana/query-ui": ["../../packages/query-ui/src/index.ts"],
+      "@grafana/query-ui-scripthost": ["../../packages/query-ui-scripthost/src/index.ts"],
       "*": ["./src/*"]
     }
   }

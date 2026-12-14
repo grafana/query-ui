@@ -28,11 +28,18 @@ vi.mock('@grafana/ui', () => ({
     children,
     width,
     height,
+    titleItems,
   }: {
     children: (width: number, height: number) => ReactNode;
     width: number;
     height: number;
-  }) => <div>{children(width, height)}</div>,
+    titleItems?: ReactNode;
+  }) => (
+    <div>
+      {titleItems}
+      {children(width, height)}
+    </div>
+  ),
   PanelContextProvider: ({ children }: { children: ReactNode }) => children,
   SeriesVisibilityChangeMode: {
     ToggleSelection: 'select',
@@ -90,6 +97,21 @@ describe('VizPanel', () => {
     });
 
     expect(screen.getByText(/^Fake panel in/)).toBeInTheDocument();
+  });
+
+  it('should pass title items to the panel header', () => {
+    render(
+      <VizPanel
+        vizConfig={vizConfig}
+        data={data}
+        titleItems={<button type="button">Histogram analysis</button>}
+      />,
+      { wrapper: TimeRangeWrapper },
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Histogram analysis' }),
+    ).toBeInTheDocument();
   });
 
   it('interpolates variables through replaceVariables', () => {

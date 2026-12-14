@@ -1,11 +1,14 @@
 import { ComponentType } from 'react';
 import { CursorSyncDemo } from 'components/CursorSyncDemo';
+import { AnnotationsDemo } from 'components/AnnotationsDemo';
 import { DataSourceVariableDemo } from 'components/DataSourceVariableDemo';
 import { ManySeriesDemo } from 'components/ManySeriesDemo';
 import { PanelGridLayoutDemo } from 'components/PanelGridLayoutDemo';
+import { PresetsDemo } from 'components/PresetsDemo';
 import { SlowQueryDemo } from 'components/SlowQueryDemo';
 import { VariablesDemo } from 'components/VariablesDemo';
 import { DrilldownMetrics } from 'drilldown-metrics/DrilldownMetrics';
+import { ScriptedDashboardDemo } from 'scripted-dashboard/ScriptedDashboardDemo';
 import { TabsAndSubPagesDemo } from 'tabs-and-sub-pages/TabsAndSubPagesDemo';
 
 export interface DemoScenario {
@@ -28,4 +31,7 @@ export const demos: DemoScenario[] = [
   { route: 'many-series-demo', label: 'Many series demo', component: ManySeriesDemo },
   { route: 'cursor-sync-demo', label: 'Cursor sync demo', component: CursorSyncDemo },
   { route: 'tabs-and-sub-pages-demo', label: 'Tabs and sub pages demo', component: TabsAndSubPagesDemo },
+  { route: 'annotations-demo', label: 'Annotations demo', component: AnnotationsDemo },
+  { route: 'presets-demo', label: 'Visualization presets demo', component: PresetsDemo },
+  { route: 'scripted-dashboard', label: 'Scripted dashboard (QuickJS sandbox)', component: ScriptedDashboardDemo },
 ];

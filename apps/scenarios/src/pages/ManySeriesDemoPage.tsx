@@ -36,6 +36,13 @@ export function ManySeriesDemoPage() {
       <div style={{ height: 400 }}>
         <VizPanel
           title="Random walk"
+          titleItems={
+            data.data && (
+              <span>
+                <em>{data.data.series.length} series returned</em>
+              </span>
+            )
+          }
           vizConfig={fakeTimeSeriesViz}
           data={data.data}
         />
