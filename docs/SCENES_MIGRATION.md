@@ -14,6 +14,7 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | ----------------------------------------- | ------------------------------------------------------------------------------------- |
 | `SceneTimeRange`                          | `TimeRangeContextProvider` (once, at the app root)                                    |
 | URL sync (`UrlSyncContextProvider`)       | `UrlStateProvider` (once, at the app root)                                            |
+| `UrlSyncContextProvider` `namespace`      | `<UrlStateProvider namespace>`; `from`, `to`, `timezone` stay unprefixed by default   |
 | `SceneVariableSet` + `DataSourceVariable` | `<DataSourceVariable name pluginId>`, nested around the pages that use it             |
 | `CustomVariable` / `ConstantVariable`     | `<DefineVariable>`                                                                    |
 | `QueryVariable`                           | `<QueryVariable>`                                                                     |
@@ -21,6 +22,7 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | `VariableValueSelectors`                  | `<VariableValueCombobox name>`, `<AdHocFiltersCombobox>`                              |
 | `SceneTimePicker`, `SceneRefreshPicker`   | `<TimeRangeContextPicker>`, `<TimeRangeRefresh>`                                      |
 | `SceneQueryRunner` (`$data`)              | `useDataQuery()`                                                                      |
+| `AnnotationsDataLayer`                    | `useAnnotationQuery()` + `useApplyAnnotations()`                                      |
 | `PanelBuilders.stat()` …`.build()`        | `VizConfigBuilders.stat()` …`.build()` + `<VizPanel>`                                 |
 | `VizPanel` `menu` (`VizPanelMenu`)        | `<VizPanel>` with `menu={<Menu>…</Menu>}` or `menu={() => <Menu>…</Menu>}`            |
 | `VizPanel.state.titleItems`               | `<VizPanel titleItems={<><Badge /><ExploreButton /></>}>` takes JSX beside the title. |
@@ -32,6 +34,8 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | `SceneAppPage` `drilldowns`               | a route with a param, read with `useParams()`                                         |
 | `getParentPage` (breadcrumbs)             | `pageNav.parentItem`                                                                  |
 | `preserveUrlKeys`                         | handle it yourself for now                                                            |
+
+For annotations, refer to [ANNOTATIONS.md](ANNOTATIONS.md).
 
 ## App root
 

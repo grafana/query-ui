@@ -7,16 +7,46 @@
  * An owner holds its keys until it releases them, at which point the numbers
  * go back to whoever asks next.
  *
+ * With a `namespace`, every key is handed out as `<namespace>-<key>`, so an
+ * app embedded in another keeps its keys apart from the host's. The keys in
+ * `excludeFromNamespace` keep their names. Numbers go after the prefix:
+ * `gmd-metric`, then `gmd-metric2`.
+ *
  * The registry only allocates names. Reading and writing them is the job of
  * `UrlStateProvider`, which goes through the router so that a write reaches
  * everyone subscribed to the location.
  */
+export interface UrlKeyManagerOptions {
+  /** Prefix for every key, as `<namespace>-<key>`. */
+  namespace?: string;
+  /** Keys that keep their name. Defaults to `from`, `to` and `timezone`. */
+  excludeFromNamespace?: readonly string[];
+}
+
+/** The keys a namespace leaves alone unless told otherwise, as in Scenes. */
+const DEFAULT_EXCLUDE_FROM_NAMESPACE: readonly string[] = [
+  'from',
+  'to',
+  'timezone',
+];
+
 export class UrlKeyManager {
+  readonly #namespace: string | undefined;
+
+  readonly #excludeFromNamespace: ReadonlySet<string>;
+
   /** Owner id to the keys it asked for, mapped to the keys it was given. */
   #claims = new Map<string, Readonly<Record<string, string>>>();
 
   /** Every url key currently held by an owner. */
   #taken = new Set<string>();
+
+  constructor(options: UrlKeyManagerOptions = {}) {
+    this.#namespace = options.namespace || undefined;
+    this.#excludeFromNamespace = new Set(
+      options.excludeFromNamespace ?? DEFAULT_EXCLUDE_FROM_NAMESPACE,
+    );
+  }
 
   /**
    * Reserves a url key for each entry in `keys` and returns the mapping from
@@ -104,18 +134,31 @@ export class UrlKeyManager {
     return previous;
   }
 
-  /** Takes `key` itself when it is free, or the first free `key2`, `key3`, … */
+  /**
+   * Takes `key`, with the namespace in front, when it is free, or the first
+   * free `key2`, `key3`, …
+   */
   #allocate(key: string): string {
-    let candidate = key;
+    const base = this.#namespaced(key);
+    let candidate = base;
     let suffix = 1;
 
     while (this.#taken.has(candidate)) {
       suffix++;
-      candidate = `${key}${suffix}`;
+      candidate = `${base}${suffix}`;
     }
 
     this.#taken.add(candidate);
 
     return candidate;
+  }
+
+  /** `key` with the namespace in front, unless it is excluded or there is none. */
+  #namespaced(key: string): string {
+    if (this.#namespace && !this.#excludeFromNamespace.has(key)) {
+      return `${this.#namespace}-${key}`;
+    }
+
+    return key;
   }
 }
