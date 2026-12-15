@@ -99,7 +99,8 @@ export function useVizPanel(props: VizPanelProps) {
     [vizConfig],
   );
 
-  const { onChangeTimeRange: onChangeTimeRangeFromContext } = useTimeRange();
+  const { onChangeTimeRange: onChangeTimeRangeFromContext, timeZone } =
+    useTimeRange();
 
   const onChangeTimeRange = useCallback(
     (range: AbsoluteTimeRange) => {
@@ -125,7 +126,6 @@ export function useVizPanel(props: VizPanelProps) {
   }, [plugin, currentOptions, currentFieldConfig]);
 
   const rawFrames = rawData?.series;
-  const timeZone = rawData?.request?.timezone;
 
   // Apply field overrides to data frames
   const appliedFrames = useMemo(() => {
@@ -140,7 +140,7 @@ export function useVizPanel(props: VizPanelProps) {
       fieldConfigRegistry,
       replaceVariables,
       theme: config.theme2,
-      timeZone: timeZone,
+      timeZone,
     });
   }, [rawFrames, withDefaults.fieldConfig, timeZone, plugin, replaceVariables]);
 
@@ -150,12 +150,12 @@ export function useVizPanel(props: VizPanelProps) {
         state: LoadingState.Loading,
         series: [],
         timeRange: getDefaultTimeRange(),
-        timeZone: 'browser',
+        timeZone,
       };
     }
 
     return { ...rawData, series: appliedFrames };
-  }, [rawData, appliedFrames]);
+  }, [rawData, appliedFrames, timeZone]);
 
   // Show the loading state while the plugin is importing or the query is
   // running. Missing data counts as running, since panelDataApplied falls
@@ -185,6 +185,7 @@ export function useVizPanel(props: VizPanelProps) {
     fieldConfig: withDefaults.fieldConfig,
     panelOptions: withDefaults.options,
     panelData: panelDataApplied,
+    timeZone,
     onChangeTimeRange,
     onFieldConfigChange,
     onOptionsChange,

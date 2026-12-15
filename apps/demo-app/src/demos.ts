@@ -5,6 +5,7 @@ import { ManySeriesDemo } from 'components/ManySeriesDemo';
 import { PanelGridLayoutDemo } from 'components/PanelGridLayoutDemo';
 import { PresetsDemo } from 'components/PresetsDemo';
 import { SlowQueryDemo } from 'components/SlowQueryDemo';
+import { TimeZoneDemo } from 'components/TimeZoneDemo';
 import { VariablesDemo } from 'components/VariablesDemo';
 import { DrilldownMetrics } from 'drilldown-metrics/DrilldownMetrics';
 import { ScriptedDashboardDemo } from 'scripted-dashboard/ScriptedDashboardDemo';
@@ -28,6 +29,7 @@ export const demos: DemoScenario[] = [
   { route: 'drilldown-metrics', label: 'Drilldown metrics demo', component: DrilldownMetrics },
   { route: 'slow-query-demo', label: 'Slow query demo', component: SlowQueryDemo },
   { route: 'many-series-demo', label: 'Many series demo', component: ManySeriesDemo },
+  { route: 'panel-time-zone', label: 'Panel time zone', component: TimeZoneDemo },
   { route: 'tabs-and-sub-pages-demo', label: 'Tabs and sub pages demo', component: TabsAndSubPagesDemo },
   { route: 'annotations-demo', label: 'Annotations demo', component: AnnotationsDemo },
   { route: 'presets-demo', label: 'Visualization presets demo', component: PresetsDemo },
