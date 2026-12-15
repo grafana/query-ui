@@ -21,7 +21,15 @@ import {
 
 /** `name` keeps the readouts apart when a test renders nested providers. */
 function ShowTimeRange({ name = 'outer' }: { name?: string }) {
-  const { from, to, value, onChangeTimeRange, onRefresh } = useTimeRange();
+  const {
+    from,
+    to,
+    value,
+    timeZone,
+    onChangeTimeRange,
+    onChangeTimeZone,
+    onRefresh,
+  } = useTimeRange();
 
   return (
     <div>
@@ -29,6 +37,7 @@ function ShowTimeRange({ name = 'outer' }: { name?: string }) {
       <span data-testid={`${name}-evaluated`}>
         {`${value.from.valueOf()}-${value.to.valueOf()}`}
       </span>
+      <span data-testid={`${name}-timezone`}>{timeZone}</span>
       <button
         onClick={() =>
           onChangeTimeRange({ ...value, raw: { from: 'now-1h', to: 'now' } })
@@ -37,6 +46,7 @@ function ShowTimeRange({ name = 'outer' }: { name?: string }) {
         {`${name} last 1h`}
       </button>
       <button onClick={onRefresh}>{`${name} refresh`}</button>
+      <button onClick={() => onChangeTimeZone('utc')}>{`${name} utc`}</button>
     </div>
   );
 }
@@ -142,6 +152,14 @@ function selectLast1h(name = 'outer') {
 
 function refresh(name = 'outer') {
   fireEvent.click(screen.getByRole('button', { name: `${name} refresh` }));
+}
+
+function selectUtc(name = 'outer') {
+  fireEvent.click(screen.getByRole('button', { name: `${name} utc` }));
+}
+
+function readTimeZone(name = 'outer') {
+  return screen.getByTestId(`${name}-timezone`).textContent;
 }
 
 function queryParams() {
@@ -437,6 +455,95 @@ describe('TimeRangeContextProvider', () => {
       selectLast1h();
 
       expect(window.history.length).toBe(length + 1);
+    });
+  });
+
+  describe('time zone', () => {
+    beforeEach(() => {
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('defaults to the user time zone', () => {
+      renderWithUrl(cache);
+
+      expect(readTimeZone()).toBe('browser');
+    });
+
+    it('uses the timeZone prop without a time zone in the url', () => {
+      renderWithUrl(cache, { timeZone: 'utc' });
+
+      expect(readTimeZone()).toBe('utc');
+    });
+
+    it('should read the time zone from the url', () => {
+      window.history.replaceState(null, '', '/?timezone=utc');
+      renderWithUrl(cache);
+
+      expect(readTimeZone()).toBe('utc');
+    });
+
+    it('prefers the time zone in the url over the timeZone prop', () => {
+      window.history.replaceState(null, '', '/?timezone=utc');
+      renderWithUrl(cache, { timeZone: 'Europe/Stockholm' });
+
+      expect(readTimeZone()).toBe('utc');
+    });
+
+    it('should ignore an invalid time zone in the url', () => {
+      window.history.replaceState(null, '', '/?timezone=nope');
+      renderWithUrl(cache);
+
+      expect(readTimeZone()).toBe('browser');
+    });
+
+    it('treats an empty time zone in the url as not set', () => {
+      window.history.replaceState(null, '', '/?timezone=');
+      renderWithUrl(cache, { timeZone: 'Europe/Stockholm' });
+
+      expect(readTimeZone()).toBe('Europe/Stockholm');
+    });
+
+    it('leaves the time zone out of the url until it changes', () => {
+      renderWithUrl(cache, { timeZone: 'utc' });
+      selectLast1h();
+
+      expect(queryParams()).toEqual({ from: 'now-1h', to: 'now' });
+    });
+
+    it('should write the time zone to the url', () => {
+      renderWithUrl(cache);
+      selectUtc();
+
+      expect(queryParams().timezone).toBe('utc');
+      expect(readTimeZone()).toBe('utc');
+    });
+
+    it('re-evaluates the range in the new time zone', () => {
+      window.history.replaceState(null, '', '/?from=now/d&to=now/d');
+      renderWithUrl(cache, { timeZone: 'Asia/Tokyo' });
+      const before = readState();
+
+      selectUtc();
+
+      expect(readState().raw).toBe(before.raw);
+      expect(readState().evaluated).not.toBe(before.evaluated);
+    });
+
+    it('changes the time zone without a UrlStateProvider', () => {
+      renderWithCache(cache);
+      selectUtc();
+
+      expect(readTimeZone()).toBe('utc');
+      expect(queryParams()).toEqual({});
+    });
+
+    it('gives a nested provider its own time zone key', () => {
+      renderScenarioWithProps();
+      selectUtc('inner');
+
+      expect(queryParams()).toEqual({ timezone2: 'utc' });
+      expect(readTimeZone('inner')).toBe('utc');
+      expect(readTimeZone()).toBe('browser');
     });
   });
 
