@@ -17,6 +17,7 @@ import { config, getPluginImportUtils } from '@grafana/runtime';
 import { useTimeRange } from '../../hooks/useTimeRange';
 import { useInterpolator } from '../../variables/interpolation/useInterpolator';
 import { useReplaceVariables } from '../../variables/interpolation/useReplaceVariables';
+import { findTemplates } from './findTemplates';
 import type { VizConfig } from './PanelBuilders/types';
 import type { VizPanelProps } from './VizPanel';
 
@@ -127,22 +128,49 @@ export function useVizPanel(props: VizPanelProps) {
   const rawFrames = rawData?.series;
   const timeZone = rawData?.request?.timezone;
 
-  // Apply field overrides to data frames
-  const appliedFrames = useMemo(() => {
-    if (!plugin) {
-      return rawFrames ?? [];
-    }
+  // replaceVariables changes on every URL change, and GraphNG rebuilds the
+  // plot for every new set of frames. Keying the frames on what the templates
+  // interpolate to keeps them, and the plot, across a URL change that leaves
+  // the templates alone.
+  const templates = useMemo(
+    () => findTemplates(withDefaults.fieldConfig, rawFrames),
+    [withDefaults.fieldConfig, rawFrames],
+  );
+  const interpolatedTemplates = useMemo(
+    () =>
+      JSON.stringify(templates.map((template) => replaceVariables(template))),
+    [templates, replaceVariables],
+  );
 
-    const fieldConfigRegistry = plugin.fieldConfigRegistry;
-    return applyFieldOverrides({
-      data: rawFrames,
-      fieldConfig: withDefaults.fieldConfig,
-      fieldConfigRegistry,
-      replaceVariables,
-      theme: config.theme2,
-      timeZone: timeZone,
-    });
-  }, [rawFrames, withDefaults.fieldConfig, timeZone, plugin, replaceVariables]);
+  // Apply field overrides to data frames
+  const appliedFrames = useMemo(
+    () => {
+      if (!plugin) {
+        return rawFrames ?? [];
+      }
+
+      const fieldConfigRegistry = plugin.fieldConfigRegistry;
+      return applyFieldOverrides({
+        data: rawFrames,
+        fieldConfig: withDefaults.fieldConfig,
+        fieldConfigRegistry,
+        replaceVariables,
+        theme: config.theme2,
+        timeZone: timeZone,
+      });
+    },
+    // replaceVariables is left out on purpose. Data links in the frames go on
+    // calling the one the frames were applied with, which gives the same result
+    // as the latest one for as long as interpolatedTemplates stays the same.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      rawFrames,
+      withDefaults.fieldConfig,
+      timeZone,
+      plugin,
+      interpolatedTemplates,
+    ],
+  );
 
   const panelDataApplied = useMemo(() => {
     if (!rawData) {

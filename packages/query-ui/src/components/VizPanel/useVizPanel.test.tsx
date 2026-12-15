@@ -1,8 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import {
   createTheme,
+  displayNameOverrideProcessor,
   type FieldConfigPropertyItem,
+  type FieldConfigSource,
   FieldType,
   getDefaultTimeRange,
   LoadingState,
@@ -14,6 +17,7 @@ import {
 import { getPluginImportUtils } from '@grafana/runtime';
 
 import { TimeRangeContextProvider } from '../../time/TimeRangeContext';
+import { UrlStateProvider } from '../../url/UrlStateContext';
 import { DefineVariable } from '../../variables/DefineVariable';
 import type { VizConfig } from './PanelBuilders/types';
 import { useVizPanel } from './useVizPanel';
@@ -41,6 +45,29 @@ function TimeRangeWrapper({ children }: { children: ReactNode }) {
       {children}
     </TimeRangeContextProvider>
   );
+}
+
+/**
+ * Registers a standard field option, the way Grafana does on boot. Without it
+ * the plugin defaults strip the option from the field config. Registering
+ * twice throws, so an option that is already there is left alone.
+ */
+function registerFieldOption(item: Partial<FieldConfigPropertyItem>) {
+  if (!standardFieldConfigEditorRegistry.getIfExists(item.id)) {
+    standardFieldConfigEditorRegistry.register({
+      shouldApply: () => true,
+      ...item,
+    } as FieldConfigPropertyItem);
+  }
+}
+
+function registerLinksOption() {
+  registerFieldOption({
+    id: 'links',
+    path: 'links',
+    name: 'Data links',
+    process: (value: unknown) => value,
+  });
 }
 
 function mockPlugin(cached: PanelPlugin | undefined) {
@@ -234,15 +261,7 @@ describe('useVizPanel title and description', () => {
   });
 
   it('interpolates variables in field config data links', () => {
-    // Grafana registers the standard field options on boot. Without them the
-    // plugin defaults would strip the links from the field config.
-    standardFieldConfigEditorRegistry.register({
-      id: 'links',
-      path: 'links',
-      name: 'Data links',
-      process: (value: unknown) => value,
-      shouldApply: () => true,
-    } as unknown as FieldConfigPropertyItem);
+    registerLinksOption();
     mockPlugin(new PanelPlugin(() => null).useFieldConfig());
 
     const config = {
@@ -277,5 +296,111 @@ describe('useVizPanel title and description', () => {
     });
 
     expect(result.current.getDescription).toBeUndefined();
+  });
+});
+
+describe('useVizPanel applied frames', () => {
+  const data: PanelData = {
+    ...panelData(LoadingState.Done),
+    series: [
+      toDataFrame({
+        fields: [{ name: 'cpu', type: FieldType.number, values: [1] }],
+      }),
+    ],
+  };
+
+  beforeEach(() => {
+    registerLinksOption();
+    registerFieldOption({
+      id: 'displayName',
+      path: 'displayName',
+      name: 'Display name',
+      process: displayNameOverrideProcessor,
+      settings: { expandTemplateVars: true },
+    });
+    mockPlugin(new PanelPlugin(() => null).useFieldConfig());
+  });
+
+  function routerWrapper({ children }: { children: ReactNode }) {
+    return (
+      <MemoryRouter initialEntries={['/my-page?from=now-6h&to=now']}>
+        <UrlStateProvider>
+          <TimeRangeWrapper>{children}</TimeRangeWrapper>
+        </UrlStateProvider>
+      </MemoryRouter>
+    );
+  }
+
+  // The data stays the same, so only the URL can give the panel new frames
+  function renderPanel(fieldConfig: FieldConfigSource) {
+    const config = { ...vizConfig, fieldConfig } as VizConfig;
+
+    return renderHook(
+      () => ({
+        panel: useVizPanel({ vizConfig: config, data }),
+        navigate: useNavigate(),
+      }),
+      { wrapper: routerWrapper },
+    );
+  }
+
+  it.each([
+    ['a query parameter nothing reads', '/my-page?from=now-6h&to=now&to2=now'],
+    ['the time range', '/my-page?from=now-1h&to=now'],
+  ])('keeps the frames when %s changes', (_change, url) => {
+    const { result } = renderPanel({
+      defaults: { displayName: 'CPU' },
+      overrides: [],
+    });
+    const { series } = result.current.panel.panelData;
+    const { replaceVariables } = result.current.panel;
+
+    act(() => result.current.navigate(url));
+
+    // The change reached the panel, and its frames stayed as they were
+    expect(result.current.panel.replaceVariables).not.toBe(replaceVariables);
+    expect(result.current.panel.panelData.series).toBe(series);
+  });
+
+  it('applies the field config again when what ${__url} gives changes', () => {
+    const { result } = renderPanel({
+      defaults: { displayName: 'CPU on ${__url.path}' },
+      overrides: [],
+    });
+    const displayName = () =>
+      result.current.panel.panelData.series[0].fields[0].config.displayName;
+
+    expect(displayName()).toBe('CPU on /my-page');
+
+    act(() => result.current.navigate('/other-page?from=now-6h&to=now'));
+
+    expect(displayName()).toBe('CPU on /other-page');
+  });
+
+  it('keeps the frames when the URL changes in a part ${__url} leaves out', () => {
+    const { result } = renderPanel({
+      defaults: { displayName: 'CPU on ${__url.path}' },
+      overrides: [],
+    });
+    const { series } = result.current.panel.panelData;
+
+    act(() => result.current.navigate('/my-page?from=now-6h&to=now&to2=now'));
+
+    expect(result.current.panel.panelData.series).toBe(series);
+  });
+
+  it('gives data links the new URL', () => {
+    const { result } = renderPanel({
+      defaults: { links: [{ title: 'Back to ${__url}', url: '' }] },
+      overrides: [],
+    });
+
+    act(() =>
+      result.current.navigate('/my-page?from=now-6h&to=now&var-env=dev'),
+    );
+
+    const [field] = result.current.panel.panelData.series[0].fields;
+    const [link] = field.getLinks?.({ valueRowIndex: 0 }) ?? [];
+    expect(link?.title).toBe('Back to /my-page?from=now-6h&to=now&var-env=dev');
   });
 });
