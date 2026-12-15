@@ -9,7 +9,7 @@ import {
 } from '@grafana/data';
 import { IconButton, PanelChrome, useStyles2 } from '@grafana/ui';
 
-import { useParentTimeRange, useTimeRange } from '../../hooks/useTimeRange';
+import { useTimeRange } from '../../hooks/useTimeRange';
 import type { TimeRangeContextState } from '../../time/TimeRangeContext';
 import type { VizConfig } from '../VizPanel/PanelBuilders/types';
 import { useVizPanel } from '../VizPanel/useVizPanel';
@@ -47,14 +47,17 @@ export interface TimeNavigatorPanelProps {
 }
 
 /**
- * The time navigator for data you query yourself, for example to add
- * annotations to it or to transform it. `TimeNavigator` is the shortcut for a
- * graph that only needs a list of queries.
+ * A graph that works as a time range picker for the view around it. Dragging
+ * across the graph selects a time range, drawn as a region annotation that can
+ * be moved and resized, and every change to it sets the time range around the
+ * navigator.
  *
  * Render it inside a `TimeRangeContextProvider` of its own, nested in the one
- * it selects for. The inner provider holds the navigator's time range, which
- * the hooks below it query and which the toolbar moves and zooms. The
- * selection sets the outer range.
+ * it selects for. The inner provider holds the navigator's own time range: the
+ * hooks below it query that range, and the header buttons move and zoom it.
+ * The graph pans the range from the x axis and zooms it out on a double-click.
+ * With a `UrlStateProvider` above, the navigator's range syncs to the next free
+ * pair of url keys, such as `from2`/`to2`.
  *
  * ```tsx
  * <TimeRangeContextProvider initFrom="now-7d" cacheKey="requests-navigator">
@@ -81,8 +84,8 @@ export function TimeNavigatorPanel({
   title,
 }: TimeNavigatorPanelProps) {
   const styles = useStyles2(getStyles);
-  const selection = useSelection();
   const own = useTimeRange();
+  const selection = getSelection(own);
   const view = own.value;
   const selectionRange = useMemo(
     () => toAbsoluteRange(selection.value),
@@ -187,16 +190,14 @@ export function TimeNavigatorPanel({
  * The time range around the navigator's own provider, which the selection
  * sets.
  */
-function useSelection(): TimeRangeContextState {
-  const selection = useParentTimeRange();
-
-  if (!selection) {
+function getSelection(own: TimeRangeContextState): TimeRangeContextState {
+  if (!own.parent) {
     throw new Error(
       'TimeNavigatorPanel needs a TimeRangeContextProvider of its own, nested inside the one it selects for.',
     );
   }
 
-  return selection;
+  return own.parent;
 }
 
 /**

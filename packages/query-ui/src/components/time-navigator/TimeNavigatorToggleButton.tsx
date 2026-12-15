@@ -8,7 +8,7 @@ export interface TimeNavigatorToggleButtonProps {
 }
 
 /**
- * A toolbar button that shows or hides a `TimeNavigator`. The page keeps the
+ * A toolbar button that shows or hides a `TimeNavigatorPanel`. The page keeps the
  * state and renders the navigator only while `isOpen` is true. The button
  * matches `TimeRangeContextPicker`, so it fits beside it.
  *
@@ -17,7 +17,11 @@ export interface TimeNavigatorToggleButtonProps {
  *
  * <TimeRangeContextPicker />
  * <TimeNavigatorToggleButton isOpen={isOpen} onToggle={setIsOpen} />
- * {isOpen && <TimeNavigator queries={queries} />}
+ * {isOpen && (
+ *   <TimeRangeContextProvider initFrom="now-7d" cacheKey="requests-navigator">
+ *     <RequestsNavigator />
+ *   </TimeRangeContextProvider>
+ * )}
  * ```
  */
 export function TimeNavigatorToggleButton({

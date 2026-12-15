@@ -18,7 +18,7 @@ export interface TimeNavigatorDemoData {
   errors: string;
   /** CPU usage, in percent. */
   cpu: string;
-  /** The four incidents, as region annotations for an annotation query. */
+  /** An event at the start of each incident, for an annotation query. */
   incidents: string;
 }
 
@@ -104,7 +104,7 @@ export function createTimeNavigatorDemoData(now: number): TimeNavigatorDemoData 
       { name: '5xx', values: serverErrors },
     ]),
     cpu: toRawFrame(time, [{ name: 'CPU', values: cpu }]),
-    incidents: toAnnotationFrame(incidentRegions(end)),
+    incidents: toAnnotationFrame(incidentStarts(end)),
   };
 }
 
@@ -134,21 +134,20 @@ function incidentsAt(t: number, end: number) {
   };
 }
 
-interface IncidentRegion {
+interface IncidentEvent {
   time: number;
-  timeEnd: number;
   text: string;
 }
 
-/** Each incident as a region that covers what it does to the metrics. */
-function incidentRegions(end: number): IncidentRegion[] {
-  const { surge, outage, retries, degradation, scan } = incidentTimes(end);
+/** An event where each incident starts to show in the metrics. */
+function incidentStarts(end: number): IncidentEvent[] {
+  const { surge, outage, degradation, scan } = incidentTimes(end);
 
   return [
-    { time: surge - 16 * MINUTE, timeEnd: surge + 16 * MINUTE, text: 'Traffic surge' },
-    { time: outage.start, timeEnd: retries + 10 * MINUTE, text: 'Outage, then a burst of retries' },
-    { time: degradation.start, timeEnd: degradation.end, text: 'Slow degradation' },
-    { time: scan[0] - 8 * MINUTE, timeEnd: scan[1] + 6 * MINUTE, text: 'Bot scan' },
+    { time: surge - 16 * MINUTE, text: 'Traffic surge' },
+    { time: outage.start, text: 'Outage' },
+    { time: degradation.start, text: 'Slow degradation' },
+    { time: scan[0] - 8 * MINUTE, text: 'Bot scan' },
   ];
 }
 
@@ -195,25 +194,19 @@ function mulberry32(seed: number) {
 }
 
 /**
- * Serializes regions as the data frame JSON that `raw_frame` reads. An
- * annotation query turns the `time`, `timeEnd` and `text` fields into region
- * annotations.
+ * Serializes events as the data frame JSON that `raw_frame` reads. An
+ * annotation query turns the `time` and `text` fields into annotations.
  */
-function toAnnotationFrame(regions: IncidentRegion[]) {
-  const timeField = (name: string) => ({ name, type: 'time', typeInfo: { frame: 'time.Time' }, config: {} });
-
+function toAnnotationFrame(events: IncidentEvent[]) {
   return JSON.stringify([
     {
       schema: {
         fields: [
-          timeField('time'),
-          timeField('timeEnd'),
+          { name: 'time', type: 'time', typeInfo: { frame: 'time.Time' }, config: {} },
           { name: 'text', type: 'string', typeInfo: { frame: 'string' }, config: {} },
         ],
       },
-      data: {
-        values: [regions.map((r) => r.time), regions.map((r) => r.timeEnd), regions.map((r) => r.text)],
-      },
+      data: { values: [events.map((e) => e.time), events.map((e) => e.text)] },
     },
   ]);
 }

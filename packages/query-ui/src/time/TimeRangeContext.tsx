@@ -17,6 +17,13 @@ export interface TimeRangeContextState {
   /** Changes the time zone, and syncs it to the `timezone` URL key. */
   onChangeTimeZone(timeZone: TimeZone): void;
   onRefresh(): void;
+  /**
+   * The state of the provider above this one, which has its own `parent` in
+   * turn. Unset on the top provider. A nested range reads and sets the range
+   * around it through it, the way `TimeNavigatorPanel` sets the range it
+   * selects.
+   */
+  parent?: TimeRangeContextState;
 }
 
 /** The part of the state that a `cacheKey` remembers across an unmount. */
@@ -30,14 +37,6 @@ interface CachedTimeRangeState {
 }
 
 export const TimeRangeContext = createContext<
-  TimeRangeContextState | undefined
->(undefined);
-
-/**
- * The state of the provider above the closest one. Read it with
- * `useParentTimeRange`.
- */
-export const ParentTimeRangeContext = createContext<
   TimeRangeContextState | undefined
 >(undefined);
 
@@ -110,11 +109,9 @@ export function TimeRangeContextProvider(props: TimeRangeContextProviderProps) {
   const state = useTimeRangeState(props, parent);
 
   return (
-    <ParentTimeRangeContext.Provider value={parent}>
-      <TimeRangeContext.Provider value={state}>
-        {props.children}
-      </TimeRangeContext.Provider>
-    </ParentTimeRangeContext.Provider>
+    <TimeRangeContext.Provider value={state}>
+      {props.children}
+    </TimeRangeContext.Provider>
   );
 }
 
@@ -164,7 +161,7 @@ function useTimeRangeState(
     setRefreshCounter((value) => value + 1);
   }, []);
 
-  return React.useMemo(() => {
+  const own = React.useMemo(() => {
     const cached = cacheKey
       ? cache.get<CachedTimeRangeState>(cacheKey)
       : undefined;
@@ -225,6 +222,13 @@ function useTimeRangeState(
     onChangeTimeZone,
     onRefresh,
   ]);
+
+  // Attached apart from the range, so a change to the parent doesn't evaluate
+  // this range again, which would move a range relative to now.
+  return React.useMemo(
+    () => (parent ? { ...own, parent } : own),
+    [own, parent],
+  );
 }
 
 /** Keeps a raw range that parses, and drops one that does not. */
