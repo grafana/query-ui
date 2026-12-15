@@ -18,6 +18,8 @@ export interface TimeNavigatorDemoData {
   errors: string;
   /** CPU usage, in percent. */
   cpu: string;
+  /** The four incidents, as region annotations for an annotation query. */
+  incidents: string;
 }
 
 /**
@@ -102,20 +104,52 @@ export function createTimeNavigatorDemoData(now: number): TimeNavigatorDemoData 
       { name: '5xx', values: serverErrors },
     ]),
     cpu: toRawFrame(time, [{ name: 'CPU', values: cpu }]),
+    incidents: toAnnotationFrame(incidentRegions(end)),
+  };
+}
+
+/** When the incidents happen, for data that ends at `end`. */
+function incidentTimes(end: number) {
+  const outage = end - 26 * HOUR;
+
+  return {
+    surge: end - 40 * HOUR,
+    outage: { start: outage, end: outage + 20 * MINUTE },
+    retries: outage + 26 * MINUTE,
+    degradation: { start: end - 14 * HOUR, end: end - 12.5 * HOUR },
+    scan: [end - 3 * HOUR, end - 2 * HOUR - 40 * MINUTE],
   };
 }
 
 /** How strongly each incident is under way at `t`, from 0 to 1. */
 function incidentsAt(t: number, end: number) {
-  const outageStart = end - 26 * HOUR;
+  const { surge, outage, retries, degradation, scan } = incidentTimes(end);
 
   return {
-    surge: bump(t, end - 40 * HOUR, 8 * MINUTE),
-    outage: plateau(t, outageStart, outageStart + 20 * MINUTE, 2 * MINUTE),
-    retries: bump(t, outageStart + 26 * MINUTE, 5 * MINUTE),
-    degradation: plateau(t, end - 14 * HOUR, end - 12.5 * HOUR, 20 * MINUTE),
-    scan: bump(t, end - 3 * HOUR, 4 * MINUTE) + bump(t, end - 2 * HOUR - 40 * MINUTE, 3 * MINUTE),
+    surge: bump(t, surge, 8 * MINUTE),
+    outage: plateau(t, outage.start, outage.end, 2 * MINUTE),
+    retries: bump(t, retries, 5 * MINUTE),
+    degradation: plateau(t, degradation.start, degradation.end, 20 * MINUTE),
+    scan: bump(t, scan[0], 4 * MINUTE) + bump(t, scan[1], 3 * MINUTE),
   };
+}
+
+interface IncidentRegion {
+  time: number;
+  timeEnd: number;
+  text: string;
+}
+
+/** Each incident as a region that covers what it does to the metrics. */
+function incidentRegions(end: number): IncidentRegion[] {
+  const { surge, outage, retries, degradation, scan } = incidentTimes(end);
+
+  return [
+    { time: surge - 16 * MINUTE, timeEnd: surge + 16 * MINUTE, text: 'Traffic surge' },
+    { time: outage.start, timeEnd: retries + 10 * MINUTE, text: 'Outage, then a burst of retries' },
+    { time: degradation.start, timeEnd: degradation.end, text: 'Slow degradation' },
+    { time: scan[0] - 8 * MINUTE, timeEnd: scan[1] + 6 * MINUTE, text: 'Bot scan' },
+  ];
 }
 
 /** Traffic over the local day, from 0 at 02:00 to 1 at 14:00. */
@@ -158,6 +192,30 @@ function mulberry32(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/**
+ * Serializes regions as the data frame JSON that `raw_frame` reads. An
+ * annotation query turns the `time`, `timeEnd` and `text` fields into region
+ * annotations.
+ */
+function toAnnotationFrame(regions: IncidentRegion[]) {
+  const timeField = (name: string) => ({ name, type: 'time', typeInfo: { frame: 'time.Time' }, config: {} });
+
+  return JSON.stringify([
+    {
+      schema: {
+        fields: [
+          timeField('time'),
+          timeField('timeEnd'),
+          { name: 'text', type: 'string', typeInfo: { frame: 'string' }, config: {} },
+        ],
+      },
+      data: {
+        values: [regions.map((r) => r.time), regions.map((r) => r.timeEnd), regions.map((r) => r.text)],
+      },
+    },
+  ]);
 }
 
 /** Serializes one wide frame as the data frame JSON that `raw_frame` reads. */

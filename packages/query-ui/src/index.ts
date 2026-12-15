@@ -13,6 +13,10 @@ export {
   type TimeNavigatorProps,
 } from './components/time-navigator/TimeNavigator';
 export {
+  TimeNavigatorPanel,
+  type TimeNavigatorPanelProps,
+} from './components/time-navigator/TimeNavigatorPanel';
+export {
   TimeNavigatorToggleButton,
   type TimeNavigatorToggleButtonProps,
 } from './components/time-navigator/TimeNavigatorToggleButton';
@@ -55,7 +59,7 @@ export {
   type DataTransformation,
   useDataTransformer,
 } from './hooks/useDataTransformer';
-export { useTimeRange } from './hooks/useTimeRange';
+export { useParentTimeRange, useTimeRange } from './hooks/useTimeRange';
 export { useVariable } from './hooks/useVariable';
 export {
   GridPanelLayout,

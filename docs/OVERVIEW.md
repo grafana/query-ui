@@ -79,6 +79,8 @@ The context value has:
 
 With a `UrlStateProvider` above, the range syncs to the `from` and `to` query parameters and the time zone to `timezone`. A time zone in the URL wins over the `timeZone` prop. Nested providers sync to numbered keys (`from2`, `to2`, `timezone2`), so an inner range never overwrites the outer one. A `cacheKey` prop remembers the range across an unmount.
 
+A nested provider evaluates its range in the outer provider's time zone unless its own URL key or `timeZone` prop sets one. It caches only under a `cacheKey` of its own, since the default `root` key belongs to the top provider. Below a nested provider, `useParentTimeRange()` returns the outer range, which is how `TimeNavigatorPanel` sets the range it selects.
+
 ### Variables
 
 A variable is a React context that holds **one** variable: its name, value, options, and loading and error state. `DefineVariable` is the simplest one; `DataSourceVariable` loads its options from the data sources of one plugin type.

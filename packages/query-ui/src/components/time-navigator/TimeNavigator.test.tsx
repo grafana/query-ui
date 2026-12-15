@@ -10,6 +10,7 @@ import {
   type PanelProps,
   rangeUtil,
   type TimeRange,
+  toDataFrame,
 } from '@grafana/data';
 import { getPluginImportUtils } from '@grafana/runtime';
 
@@ -17,6 +18,7 @@ import { CacheProvider } from '../../caching/CacheContext';
 import { useTimeRange } from '../../hooks/useTimeRange';
 import { TimeRangeContextProvider } from '../../time/TimeRangeContext';
 import { TimeNavigator } from './TimeNavigator';
+import { TimeNavigatorPanel } from './TimeNavigatorPanel';
 
 const hour = 60 * 60 * 1000;
 
@@ -111,12 +113,19 @@ vi.mock('../../hooks/useDataQuery', () => ({
 }));
 
 /** Stands in for the time series panel, which reports drag-selects and pans the same way. */
-function FakeTimeSeriesPanel({ timeRange, onChangeTimeRange }: PanelProps) {
+function FakeTimeSeriesPanel({
+  data: panelData,
+  timeRange,
+  onChangeTimeRange,
+}: PanelProps) {
   const from = timeRange.from.valueOf();
   const to = timeRange.to.valueOf();
 
   return (
     <div>
+      <span data-testid="series">
+        {panelData.series.map((frame) => frame.name).join(', ')}
+      </span>
       <span data-testid="view">{`${timeRange.raw.from} to ${timeRange.raw.to}`}</span>
       <span data-testid="view-from">{from}</span>
       <button
@@ -241,5 +250,78 @@ describe('TimeNavigator', () => {
 
     // The selection is the last 6 hours, so a view four times as wide stops at now
     expect(view()).toBe('now-1d to now');
+  });
+});
+
+describe('TimeNavigatorPanel', () => {
+  const requests: PanelData = {
+    ...data,
+    series: [
+      toDataFrame({
+        name: 'requests',
+        fields: [
+          { name: 'time', values: [1, 2] },
+          { name: 'value', values: [10, 20] },
+        ],
+      }),
+    ],
+  };
+
+  beforeEach(() => {
+    vi.mocked(getPluginImportUtils).mockReturnValue({
+      getPanelPluginFromCache: () => new PanelPlugin(FakeTimeSeriesPanel),
+      importPanelPlugin: () => new Promise(() => {}),
+    } as unknown as ReturnType<typeof getPluginImportUtils>);
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  function renderPanel() {
+    return render(
+      <CacheProvider>
+        <TimeRangeContextProvider initFrom="now-6h" initTo="now" timeZone="utc">
+          <OuterRange />
+          <TimeRangeContextProvider initFrom="now-2d" initTo="now">
+            <TimeNavigatorPanel title="Requests" data={requests} />
+          </TimeRangeContextProvider>
+        </TimeRangeContextProvider>
+      </CacheProvider>,
+    );
+  }
+
+  it('shows the data it is given over the range of its own provider', () => {
+    renderPanel();
+
+    expect(screen.getByTestId('series').textContent).toBe('requests');
+    expect(view()).toBe('now-2d to now');
+    expect(screen.getByRole('region', { name: 'Requests' })).toBeTruthy();
+  });
+
+  it('sets the range around its own provider from a drag-select', () => {
+    renderPanel();
+    const viewFrom = Number(screen.getByTestId('view-from').textContent);
+
+    fireEvent.click(screen.getByText('Drag-select'));
+
+    expect(outer()).toBe(
+      `${new Date(viewFrom + hour).toISOString()} to ${new Date(viewFrom + 2 * hour).toISOString()}`,
+    );
+    expect(view()).toBe('now-2d to now');
+  });
+
+  it('asks for a provider of its own when it has none', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(() =>
+      render(
+        <TimeRangeContextProvider>
+          <TimeNavigatorPanel data={requests} />
+        </TimeRangeContextProvider>,
+      ),
+    ).toThrow('TimeNavigatorPanel needs a TimeRangeContextProvider of its own');
+
+    vi.mocked(console.error).mockRestore();
   });
 });

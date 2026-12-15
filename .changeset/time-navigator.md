@@ -13,6 +13,19 @@ The navigator has a time range of its own, which its graph and its `queries` use
 </TimeRangeContextProvider>
 ```
 
+To query the data yourself, for example to add annotations with `useAnnotationQuery`, render `TimeNavigatorPanel` with `data` inside a `TimeRangeContextProvider` of its own. Hooks below that provider query the navigator's range, and the selection sets the range around it. `TimeNavigator` is the shortcut that does this for a list of queries.
+
+```tsx
+<TimeRangeContextProvider initFrom="now-7d" cacheKey="requests-navigator">
+  <RequestsNavigator />
+</TimeRangeContextProvider>;
+
+function RequestsNavigator() {
+  const { data } = useDataQuery({ queries: [query] });
+  return <TimeNavigatorPanel title="Requests" data={data} />;
+}
+```
+
 `TimeNavigatorToggleButton` is a toolbar button that shows or hides the navigator, sized to sit beside `TimeRangeContextPicker`. You keep the state and pass it in:
 
 ```tsx

@@ -1,11 +1,14 @@
-import { PageLayoutType, store } from '@grafana/data';
+import { type AnnotationQuery, PageLayoutType, store } from '@grafana/data';
 import {
   DataSourceVariable,
   GridPanelLayout,
-  TimeNavigator,
+  TimeNavigatorPanel,
   TimeNavigatorToggleButton,
   TimeRangeContextPicker,
+  TimeRangeContextProvider,
   TimeRangeRefresh,
+  useAnnotationQuery,
+  useApplyAnnotations,
   useDataQuery,
   useInterpolator,
   VariableValueCombobox,
@@ -14,7 +17,7 @@ import {
   VizPanel,
 } from '@grafana/query-ui';
 import { Stack, Text } from '@grafana/ui';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import { PageWrapper } from './PageWrapper';
 import { plainTimeSeriesGraph } from './sharedVisualizations';
@@ -59,12 +62,15 @@ export function TimeNavigatorDemo() {
           </Stack>
           {showNavigator && (
             <>
-              <Navigator rawFrameContent={data.requests} />
+              <TimeRangeContextProvider initFrom="now-2d" initTo="now" cacheKey="time-navigator">
+                <RequestsNavigator rawFrameContent={data.requests} incidents={data.incidents} />
+              </TimeRangeContextProvider>
               <Text element="p" color="secondary" variant="bodySmall">
-                The navigator shows two days of requests with four incidents: a traffic surge, an outage, a slow
-                degradation and a bot scan. Drag across one to see it in the panels below. Drag the selection to move
-                it, drag its edges to resize it, or focus an edge and use the arrow keys. Drag the navigator&apos;s x
-                axis to pan it, double-click to zoom it out, and use its toolbar to zoom in or set its own range.
+                The navigator shows two days of requests, with four incidents marked as annotations: a traffic surge, an
+                outage, a slow degradation and a bot scan. Drag across one to see it in the panels below. Drag the
+                selection to move it, drag its edges to resize it, or focus an edge and use the arrow keys. Drag the
+                navigator&apos;s x axis to pan it, double-click to zoom it out, and use its toolbar to zoom in or set
+                its own range.
               </Text>
             </>
           )}
@@ -80,22 +86,39 @@ export function TimeNavigatorDemo() {
   );
 }
 
-function Navigator({ rawFrameContent }: { rawFrameContent: string }) {
+interface RequestsNavigatorProps {
+  /** The testdata `raw_frame` content of the requests graph. */
+  rawFrameContent: string;
+  /** The testdata `raw_frame` content of the incident annotations. */
+  incidents: string;
+}
+
+/**
+ * The navigator's graph and its annotations. It renders inside the navigator's
+ * own time range provider, so its queries cover the navigator's two days, not
+ * the range selected in it.
+ */
+function RequestsNavigator({ rawFrameContent, incidents }: RequestsNavigatorProps) {
   const [ds, loading] = useInterpolator('${ds}');
+  const { data } = useDataQuery({
+    enabled: !loading,
+    queries: [{ refId: 'A', datasource: { uid: ds }, scenarioId: 'raw_frame', rawFrameContent }],
+  });
 
-  // The navigator queries as soon as it mounts, so wait for the data source
-  if (loading) {
-    return null;
-  }
-
-  return (
-    <TimeNavigator
-      title="Requests"
-      initFrom="now-2d"
-      initTo="now"
-      queries={[{ refId: 'A', datasource: { uid: ds }, scenarioId: 'raw_frame', rawFrameContent }]}
-    />
+  const query = useMemo<AnnotationQuery>(
+    () => ({
+      name: 'Incidents',
+      iconColor: 'red',
+      enable: true,
+      datasource: { uid: ds },
+      target: { refId: 'Anno', scenarioId: 'raw_frame', rawFrameContent: incidents } as AnnotationQuery['target'],
+    }),
+    [ds, incidents]
   );
+  const annotations = useAnnotationQuery({ query, enabled: !loading });
+  const panelData = useApplyAnnotations(data, annotations.data);
+
+  return <TimeNavigatorPanel title="Requests" data={panelData} />;
 }
 
 interface DemoPanelProps {
