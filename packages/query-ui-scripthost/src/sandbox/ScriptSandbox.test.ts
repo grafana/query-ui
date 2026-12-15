@@ -503,11 +503,16 @@ describe('ScriptSandbox', () => {
     });
 
     it('caps the number of rendered nodes', async () => {
-      const { sandbox } = await load(`
+      // Building 6000 elements can exceed the default time budget on slow CI
+      // runners, so give this test a generous one to reach the node cap.
+      const { sandbox } = await load(
+        `
         export default function D() {
           return <Stack>{Array.from({ length: 6000 }, (_, i) => <Text key={i}>x</Text>)}</Stack>;
         }
-      `);
+      `,
+        { ...DEFAULT_LIMITS, renderMs: 5000 },
+      );
 
       expect(renderError(sandbox).message).toContain('more than 5000 nodes');
     });
