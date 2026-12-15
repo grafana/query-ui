@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
@@ -293,6 +293,51 @@ describe('useUrlState', () => {
         query: 'query2',
         page: 'page2',
       });
+    });
+  });
+
+  describe('under a provider with a namespace', () => {
+    function MetricProbe() {
+      const [state] = useUrlState<{ metric?: string }>(['metric']);
+
+      return <>{state.metric}</>;
+    }
+
+    it('should read a namespaced key from the url', () => {
+      render(
+        <MemoryRouter initialEntries={['/?gmd-metric=up&metric=host']}>
+          <UrlStateProvider namespace="gmd">
+            <MetricProbe />
+          </UrlStateProvider>
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByText('up')).toBeInTheDocument();
+    });
+
+    it('should write a namespaced key and leave the time range keys alone', () => {
+      const { result } = renderHook(
+        () => ({
+          sync: useUrlState<{ metric?: string; from?: string }>([
+            'metric',
+            'from',
+          ]),
+          location: useLocation(),
+        }),
+        {
+          wrapper: ({ children }: { children: ReactNode }) => (
+            <MemoryRouter initialEntries={['/']}>
+              <UrlStateProvider namespace="gmd">{children}</UrlStateProvider>
+            </MemoryRouter>
+          ),
+        },
+      );
+
+      act(() => {
+        result.current.sync[1]({ metric: 'up', from: 'now-1h' });
+      });
+
+      expect(result.current.location.search).toBe('?gmd-metric=up&from=now-1h');
     });
   });
 
