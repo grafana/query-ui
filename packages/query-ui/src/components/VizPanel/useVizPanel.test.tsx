@@ -65,13 +65,14 @@ describe('useVizPanel isLoading', () => {
     expect(result.current.isLoading).toBe(true);
   });
 
-  it('is true before any data has arrived', () => {
+  it('should use the context zone while waiting for data', () => {
     const { result } = renderHook(
       () => useVizPanel({ vizConfig, data: undefined }),
       { wrapper: TimeRangeWrapper },
     );
 
     expect(result.current.isLoading).toBe(true);
+    expect(result.current.panelData).toMatchObject({ timeZone: 'utc' });
   });
 
   it('is false once the query is done', () => {
