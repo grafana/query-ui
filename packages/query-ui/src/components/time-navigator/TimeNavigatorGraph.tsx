@@ -1,24 +1,18 @@
 import { css } from '@emotion/css';
 import { type RefCallback, useCallback, useMemo, useRef } from 'react';
 import { useMeasure } from 'react-use';
-import type {
-  AbsoluteTimeRange,
-  GrafanaTheme2,
-  PanelData,
-  TimeRange,
-} from '@grafana/data';
-import { LoadingBar, PanelContextProvider, useStyles2 } from '@grafana/ui';
+import type { AbsoluteTimeRange, TimeRange } from '@grafana/data';
+import { PanelContextProvider, useStyles2 } from '@grafana/ui';
 
-import type { VizConfig } from '../VizPanel/PanelBuilders/types';
 import { usePanelContextState } from '../VizPanel/usePanelContextState';
-import { useVizPanel } from '../VizPanel/useVizPanel';
+import type { useVizPanel } from '../VizPanel/useVizPanel';
 import { isDragSelect, toAbsoluteRange } from './timeNavigatorModel';
 import { TimeNavigatorSelection } from './TimeNavigatorSelection';
 import { usePlotArea } from './usePlotArea';
 
 export interface TimeNavigatorGraphProps {
-  vizConfig: VizConfig;
-  data?: PanelData;
+  /** The panel plugin, its config and its data, from `useVizPanel`. */
+  panel: ReturnType<typeof useVizPanel>;
   /** The navigator's own time range, which the graph shows. */
   view: TimeRange;
   /** The time range the navigator selects. */
@@ -31,12 +25,11 @@ export interface TimeNavigatorGraphProps {
 }
 
 /**
- * The navigator's graph: the time series panel plugin without the panel
- * chrome, with the selection drawn on its plot.
+ * The navigator's graph: the time series panel plugin with the selection drawn
+ * on its plot. The navigator draws the panel chrome around it.
  */
 export function TimeNavigatorGraph({
-  vizConfig,
-  data: rawData,
+  panel,
   view,
   selection,
   timeZone,
@@ -48,14 +41,13 @@ export function TimeNavigatorGraph({
   const styles = useStyles2(getStyles);
   const {
     plugin,
-    isLoading,
     fieldConfig,
     panelOptions,
     panelData,
     onFieldConfigChange,
     onOptionsChange,
     replaceVariables,
-  } = useVizPanel({ vizConfig, data: rawData });
+  } = panel;
 
   const panelContext = usePanelContextState({
     fieldConfig,
@@ -132,16 +124,11 @@ export function TimeNavigatorGraph({
           </PanelContextProvider>
         )}
       </div>
-      {isLoading && width > 0 && (
-        <div className={styles.loading}>
-          <LoadingBar width={width} ariaLabel="Loading navigator data" />
-        </div>
-      )}
     </div>
   );
 }
 
-const getStyles = (theme: GrafanaTheme2) => ({
+const getStyles = () => ({
   container: css({
     position: 'relative',
     // Keeps the z-index of the selection layers inside the graph
@@ -162,14 +149,5 @@ const getStyles = (theme: GrafanaTheme2) => ({
     position: 'absolute',
     inset: 0,
     zIndex: 1,
-  }),
-  loading: css({
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 3,
-    overflow: 'hidden',
-    borderRadius: theme.shape.radius.default,
   }),
 });

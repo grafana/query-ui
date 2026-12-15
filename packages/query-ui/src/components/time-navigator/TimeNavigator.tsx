@@ -1,12 +1,13 @@
 import { css } from '@emotion/css';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
-import type {
-  AbsoluteTimeRange,
-  GrafanaTheme2,
-  TimeRange,
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  type AbsoluteTimeRange,
+  type GrafanaTheme2,
+  LoadingState,
+  type TimeRange,
 } from '@grafana/data';
 import type { DataQuery } from '@grafana/schema';
-import { IconButton, useStyles2 } from '@grafana/ui';
+import { IconButton, PanelChrome, useStyles2 } from '@grafana/ui';
 
 import { useDataQuery } from '../../hooks/useDataQuery';
 import { useTimeRange } from '../../hooks/useTimeRange';
@@ -15,6 +16,7 @@ import {
   type TimeRangeContextState,
 } from '../../time/TimeRangeContext';
 import type { VizConfig } from '../VizPanel/PanelBuilders/types';
+import { useVizPanel } from '../VizPanel/useVizPanel';
 import { defaultTimeNavigatorVizConfig } from './defaultVizConfig';
 import { TimeNavigatorGraph } from './TimeNavigatorGraph';
 import {
@@ -49,8 +51,8 @@ export interface TimeNavigatorProps<T extends DataQuery = DataQuery> {
   initTo?: string;
   /** Height of the graph, in pixels. Defaults to 100. */
   height?: number;
-  /** Shown at the start of the toolbar, such as a title. */
-  title?: ReactNode;
+  /** Panel title, shown at the start of the header. */
+  title?: string;
   /**
    * Remembers the navigator's time range under this key across remounts, like
    * the `cacheKey` of `TimeRangeContextProvider`. Give each navigator on a page
@@ -119,6 +121,7 @@ function TimeNavigatorContent<T extends DataQuery>({
   );
 
   const { data } = useDataQuery({ queries, maxDataPoints });
+  const panel = useVizPanel({ vizConfig, data });
 
   useFollowRefresh(selection.refreshCounter, own.onRefresh);
 
@@ -159,9 +162,11 @@ function TimeNavigatorContent<T extends DataQuery>({
   );
 
   return (
-    <div className={styles.wrapper}>
-      <div className={styles.toolbar}>
-        <div className={styles.title}>{title}</div>
+    <PanelChrome
+      title={title}
+      loadingState={panel.isLoading ? LoadingState.Loading : undefined}
+      onCancelQuery={panel.onCancelQuery}
+      actions={
         <div className={styles.actions}>
           <IconButton
             name="crosshair"
@@ -194,10 +199,10 @@ function TimeNavigatorContent<T extends DataQuery>({
             onClick={() => zoom(0.5)}
           />
         </div>
-      </div>
+      }
+    >
       <TimeNavigatorGraph
-        vizConfig={vizConfig}
-        data={data}
+        panel={panel}
         view={view}
         selection={selectionRange}
         timeZone={own.timeZone}
@@ -206,7 +211,7 @@ function TimeNavigatorContent<T extends DataQuery>({
         onChangeView={onChangeView}
         onShowSelection={onShowSelection}
       />
-    </div>
+    </PanelChrome>
   );
 }
 
@@ -226,32 +231,9 @@ function useFollowRefresh(outerCounter: number, onRefresh: () => void) {
 }
 
 const getStyles = (theme: GrafanaTheme2) => ({
-  wrapper: css({
-    display: 'flex',
-    flexDirection: 'column',
-    gap: theme.spacing(1),
-    padding: theme.spacing(1, 1, 1.25, 1),
-    background: theme.colors.background.primary,
-    border: `1px solid ${theme.components.panel.borderColor}`,
-    borderRadius: theme.shape.radius.default,
-  }),
-  toolbar: css({
-    display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(1),
-  }),
   actions: css({
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(0.5),
-  }),
-  title: css({
-    flexGrow: 1,
-    minWidth: 0,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    fontSize: theme.typography.h6.fontSize,
-    fontWeight: theme.typography.h6.fontWeight,
   }),
 });

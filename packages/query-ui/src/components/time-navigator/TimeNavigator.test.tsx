@@ -52,7 +52,20 @@ vi.mock('@grafana/ui', () => ({
       {tooltip ?? rest['aria-label']}
     </button>
   ),
-  LoadingBar: () => null,
+  PanelChrome: ({
+    title,
+    actions,
+    children,
+  }: {
+    title?: string;
+    actions?: ReactNode;
+    children: ReactNode;
+  }) => (
+    <section aria-label={title}>
+      {actions}
+      {children}
+    </section>
+  ),
   PanelContextProvider: ({ children }: { children: ReactNode }) => children,
   SeriesVisibilityChangeMode: {
     ToggleSelection: 'select',
