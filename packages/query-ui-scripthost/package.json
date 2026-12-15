@@ -1,6 +1,6 @@
 {
   "name": "@grafana/query-ui-scripthost",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": false,
   "description": "Run sandboxed dashboard scripts in QuickJS and render them with query-ui and Grafana UI components",
   "license": "Apache-2.0",
