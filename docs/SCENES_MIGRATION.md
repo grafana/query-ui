@@ -25,6 +25,7 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | `PanelBuilders.stat()` …`.build()`        | `VizConfigBuilders.stat()` …`.build()` + `<VizPanel>`                                 |
 | `VizPanel` `menu` (`VizPanelMenu`)        | `<VizPanel>` with `menu={<Menu>…</Menu>}` or `menu={() => <Menu>…</Menu>}`            |
 | `VizPanel.state.titleItems`               | `<VizPanel titleItems={<><Badge /><ExploreButton /></>}>` takes JSX beside the title. |
+| `VizPanel` query errors                   | `<VizPanel data={data}>` shows query errors in the header tooltip automatically.      |
 | `SceneFlexLayout`, `SceneCSSGridLayout`   | `<GridPanelLayout>`                                                                   |
 | `sceneGraph.interpolate()`                | `useInterpolator()`                                                                   |
 | `sceneGraph.getTimeRange()`               | `useTimeRange()`                                                                      |

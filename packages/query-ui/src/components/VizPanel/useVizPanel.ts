@@ -9,6 +9,7 @@ import {
   getDefaultTimeRange,
   getPanelOptionsWithDefaults,
   LoadingState,
+  type PanelData,
   type PanelPlugin,
   renderMarkdown,
 } from '@grafana/data';
@@ -144,7 +145,7 @@ export function useVizPanel(props: VizPanelProps) {
     });
   }, [rawFrames, withDefaults.fieldConfig, timeZone, plugin, replaceVariables]);
 
-  const panelDataApplied = useMemo(() => {
+  const panelDataApplied: PanelData = useMemo(() => {
     if (!rawData) {
       return {
         state: LoadingState.Loading,
