@@ -13,7 +13,8 @@ import {
 } from './utils';
 
 export function TimeRangeContextPicker() {
-  const { value, onChangeTimeRange } = useTimeRange();
+  const { value, timeZone, onChangeTimeRange, onChangeTimeZone } =
+    useTimeRange();
 
   const changeIfValid = useCallback(
     (timeRange: TimeRange) => {
@@ -40,9 +41,10 @@ export function TimeRangeContextPicker() {
   return (
     <TimeRangePicker
       value={value}
+      timeZone={timeZone}
       isOnCanvas
       onChange={onChangeTimeRange}
-      onChangeTimeZone={() => {}}
+      onChangeTimeZone={onChangeTimeZone}
       onMoveBackward={() => onMove('backward')}
       onMoveForward={() => onMove('forward')}
       onZoom={onZoom}
