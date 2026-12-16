@@ -1,4 +1,5 @@
 export type { AdHocFilterWithLabels } from './filters/filterModel';
+export { applyAnnotations } from './annotations/applyAnnotations';
 export {
   CacheContext,
   CacheProvider,
@@ -23,6 +24,7 @@ export {
   type AdHocFiltersComboboxProps,
 } from './filters/AdHocFiltersCombobox';
 export {
+  type AdhocFiltersApplyMode,
   AdhocFiltersContext,
   type AdhocFiltersContextState,
   AdhocFiltersProvider,
@@ -34,6 +36,12 @@ export {
 } from './filters/AdhocFiltersVariable';
 export { renderPrometheusLabelFilters } from './filters/utils';
 export { useAdhocFilters } from './hooks/useAdhocFilters';
+export {
+  annotationQueryKey,
+  type AnnotationQueryOptions,
+  useAnnotationQuery,
+} from './hooks/useAnnotationQuery';
+export { useApplyAnnotations } from './hooks/useApplyAnnotations';
 export { useDataQuery } from './hooks/useDataQuery';
 export {
   type DataTransformation,
@@ -56,7 +64,10 @@ export {
 } from './time/TimeRangeContext';
 export { TimeRangeContextPicker } from './time/TimeRangeContextPicker';
 export { TimeRangeRefresh } from './time/TimeRangeRefresh';
-export { UrlKeyManager as UrlStateRegistry } from './url/UrlKeyMapper';
+export {
+  UrlKeyManager as UrlStateRegistry,
+  type UrlKeyManagerOptions as UrlStateRegistryOptions,
+} from './url/UrlKeyMapper';
 export {
   type UrlStateContextValue as UrlState,
   UrlStateContext,

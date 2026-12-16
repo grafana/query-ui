@@ -493,21 +493,29 @@ describe('ScriptSandbox', () => {
       expect(Date.now() - start).toBeLessThan(1000);
     });
 
-    it('stops a script that runs out of memory', async () => {
+    it('should stop a script that exceeds its memory limit', async () => {
+      const memoryBytes = 4 * 1024 * 1024;
       const { sandbox } = await load(
-        `export default function D() { const a = []; while (true) a.push('x'.repeat(1000) + a.length); }`,
-        { ...DEFAULT_LIMITS, memoryBytes: 4 * 1024 * 1024, renderMs: 10_000 },
+        `export default function D() { new ArrayBuffer(${2 * memoryBytes}); return null; }`,
+        { ...DEFAULT_LIMITS, memoryBytes },
       );
 
-      expect(renderError(sandbox).message).toBe('Script ran out of memory');
+      const error = renderError(sandbox);
+
+      expect(error.message).toBe('Script ran out of memory');
     });
 
     it('caps the number of rendered nodes', async () => {
-      const { sandbox } = await load(`
+      // Building 6000 elements can exceed the default time budget on slow CI
+      // runners, so give this test a generous one to reach the node cap.
+      const { sandbox } = await load(
+        `
         export default function D() {
           return <Stack>{Array.from({ length: 6000 }, (_, i) => <Text key={i}>x</Text>)}</Stack>;
         }
-      `);
+      `,
+        { ...DEFAULT_LIMITS, renderMs: 5000 },
+      );
 
       expect(renderError(sandbox).message).toContain('more than 5000 nodes');
     });
