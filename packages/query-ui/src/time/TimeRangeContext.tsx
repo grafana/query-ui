@@ -14,6 +14,8 @@ export interface TimeRangeContextState {
   timeZone: string;
   refreshCounter: number;
   onChangeTimeRange(timeRange: TimeRange): void;
+  /** Changes the time zone, and syncs it to the `timezone` URL key. */
+  onChangeTimeZone(timeZone: TimeZone): void;
   onRefresh(): void;
 }
 
@@ -38,21 +40,27 @@ const defaultStaleTime = 30000;
 const defaultFrom = 'now-6h';
 const defaultTo = 'now';
 
-/** The raw range as the query string carries it. */
+/** The raw range and the time zone as the query string carries them. */
 interface TimeRangeUrlState {
   from?: string;
   to?: string;
+  timezone?: string;
 }
 
 /**
- * The query-string keys the range syncs to, before the registry resolves
- * conflicts. A provider nested inside another one syncs to `from2`/`to2`.
+ * The query-string keys the range and time zone sync to, before the registry
+ * resolves conflicts. A provider nested inside another one syncs to
+ * `from2`/`to2`/`timezone2`.
  */
-const urlKeys = ['from', 'to'] as const;
+const urlKeys = ['from', 'to', 'timezone'] as const;
 
 export interface TimeRangeContextProviderProps {
   initFrom?: string;
   initTo?: string;
+  /**
+   * The time zone the range is evaluated in. A time zone in the `timezone` URL
+   * key wins over this prop. Defaults to the user's time zone.
+   */
   timeZone?: TimeZone;
   /**
    * Remembers the current time range under this key, so remounting the provider
@@ -77,7 +85,7 @@ export interface TimeRangeContextProviderProps {
  * Holds the time range for the subtree below it.
  *
  * With a `UrlStateProvider` mounted above, the raw range syncs to the `from`
- * and `to` query parameters: a range in the URL is what the provider mounts on,
+ * and `to` query parameters, and the time zone to `timezone`: a range in the URL is what the provider mounts on,
  * changing the range adds a history entry for the new one, and going back to an
  * earlier entry moves the range with it. Nested providers sync to numbered
  * keys — `from2`/`to2` for the second one on the page — so an inner range never
@@ -100,7 +108,6 @@ function useTimeRangeState({
   cacheKey = 'root',
   staleTime = defaultStaleTime,
 }: TimeRangeContextProviderProps): TimeRangeContextState {
-  const validTimeZone = getValidTimeZone(timeZone) || getTimeZone();
   const cache = useCache();
   // Starts from the counter the cached range was evaluated at, so a remount
   // restores that range instead of mistaking it for one a refresh has outdated.
@@ -109,6 +116,8 @@ function useTimeRangeState({
   );
 
   const [urlState, updateUrlState] = useUrlState<TimeRangeUrlState>(urlKeys);
+  const validTimeZone =
+    validZone(urlState.timezone) || getValidTimeZone(timeZone) || getTimeZone();
 
   const onChangeTimeRange = useCallback(
     (timeRange: TimeRange) => {
@@ -117,6 +126,11 @@ function useTimeRangeState({
 
       updateUrlState({ from, to });
     },
+    [updateUrlState],
+  );
+
+  const onChangeTimeZone = useCallback(
+    (tz: TimeZone) => updateUrlState({ timezone: tz }),
     [updateUrlState],
   );
 
@@ -137,7 +151,7 @@ function useTimeRangeState({
       cached.timeZone === validTimeZone &&
       shouldUseCachedState(cached, urlState)
     ) {
-      return { onChangeTimeRange, onRefresh, ...cached };
+      return { onChangeTimeRange, onChangeTimeZone, onRefresh, ...cached };
     }
 
     const from = validRaw(urlState.from) ?? prevFrom;
@@ -164,6 +178,7 @@ function useTimeRangeState({
       to,
       refreshCounter,
       onChangeTimeRange,
+      onChangeTimeZone,
       onRefresh,
       timeZone: validTimeZone,
     };
@@ -177,6 +192,7 @@ function useTimeRangeState({
     urlState,
     validTimeZone,
     onChangeTimeRange,
+    onChangeTimeZone,
     onRefresh,
   ]);
 }
@@ -184,6 +200,15 @@ function useTimeRangeState({
 /** Keeps a raw range that parses, and drops one that does not. */
 function validRaw(value: string | undefined): string | undefined {
   return value && isValid(value) ? value : undefined;
+}
+
+/**
+ * Keeps a time zone that exists, and drops one that does not. An empty string
+ * counts as not set, the way Scenes reads an empty `timezone` in the URL;
+ * `getValidTimeZone` would turn it into the user's boot zone instead.
+ */
+function validZone(value: string | undefined): string | undefined {
+  return value ? getValidTimeZone(value) : undefined;
 }
 
 /** The raw bound as the query string and the cache carry it. */

@@ -58,6 +58,12 @@ export interface AdhocFiltersContextState {
   getTagKeys?: TagKeysProvider;
   /** Called instead of `datasource.getTagValues` when set. */
   getTagValues?: TagValuesProvider;
+  /**
+   * `auto` sends the filters with every data query below the provider.
+   * `manual` sends none: the queries put the filters in themselves. Missing
+   * means `auto`.
+   */
+  applyMode?: AdhocFiltersApplyMode;
   onAddFilter(filter: AdHocFilterWithLabels): void;
   onUpdateFilter(
     filter: AdHocFilterWithLabels,
@@ -65,6 +71,9 @@ export interface AdhocFiltersContextState {
   ): void;
   onRemoveFilter(filter: AdHocFilterWithLabels): void;
 }
+
+/** How the filters reach the data queries below the provider. */
+export type AdhocFiltersApplyMode = 'auto' | 'manual';
 
 export const AdhocFiltersContext =
   createContext<AdhocFiltersContextState | null>(null);
@@ -96,6 +105,13 @@ export interface AdhocFiltersProviderProps {
    * Results are cached the same way as for `getTagKeys`.
    */
   getTagValues?: TagValuesProvider;
+  /**
+   * `auto` sends the filters with every data query below, and the data source
+   * adds them to the query. `manual` sends nothing: put the filters in the
+   * query yourself, for example with `AdhocFiltersVariable` and `${filters}`.
+   * Defaults to `auto`.
+   */
+  applyMode?: AdhocFiltersApplyMode;
   children: React.ReactNode;
 }
 
@@ -139,6 +155,7 @@ export function AdhocFiltersProvider({
   urlKey = defaultUrlKey,
   getTagKeys,
   getTagValues,
+  applyMode = 'auto',
   children,
 }: AdhocFiltersProviderProps) {
   // Read once, like the keys `useUrlState` claims.
@@ -236,6 +253,7 @@ export function AdhocFiltersProvider({
       baseFilters,
       getTagKeys,
       getTagValues,
+      applyMode,
       onAddFilter,
       onUpdateFilter,
       onRemoveFilter,
@@ -246,6 +264,7 @@ export function AdhocFiltersProvider({
       baseFilters,
       getTagKeys,
       getTagValues,
+      applyMode,
       onAddFilter,
       onUpdateFilter,
       onRemoveFilter,

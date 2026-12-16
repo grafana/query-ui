@@ -18,6 +18,7 @@ const scenarios: Scenario[] = [
   { path: '/variables-demo', label: 'Variables demo' },
   { path: '/query-variable-demo', label: 'Query variable demo' },
   { path: '/data-transformer-demo', label: 'Data transformer demo' },
+  { path: '/panel-time-zone', label: 'Panel time zone' },
 ];
 
 export function HomePage() {
