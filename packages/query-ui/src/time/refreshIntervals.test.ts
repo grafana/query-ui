@@ -43,6 +43,18 @@ describe('resolveRefreshInterval', () => {
     ).toBe('1m');
   });
 
+  it('should round down correctly when the intervals are not sorted', () => {
+    expect(
+      resolveRefreshInterval({ value: '2m', intervals: ['30s', '5m', '1m'] }),
+    ).toBe('1m');
+  });
+
+  it('should use the smallest unsorted interval for a value below all of them', () => {
+    expect(
+      resolveRefreshInterval({ value: '5s', intervals: ['5m', '30s', '1m'] }),
+    ).toBe('30s');
+  });
+
   it('should use the smallest interval for a value below all of them', () => {
     expect(
       resolveRefreshInterval({ value: '5s', intervals: ['1m', '5m'] }),

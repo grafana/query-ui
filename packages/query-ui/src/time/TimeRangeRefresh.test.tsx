@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { act } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 
 import { CacheProvider } from '../caching/CacheContext';
@@ -161,5 +162,91 @@ describe('TimeRangeRefresh', () => {
 
     expect(screen.getByTestId('intervals').textContent).toBe('30s,1m,5m');
     expect(screen.getByTestId('interval').textContent).toBe('1m');
+  });
+
+  describe('auto refresh while the tab is hidden', () => {
+    function setVisibility(state: DocumentVisibilityState) {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => state,
+      });
+    }
+
+    function count() {
+      return Number(screen.getByTestId('count').textContent);
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      // Remove the own property so later tests see the real, visible tab.
+      delete (document as { visibilityState?: unknown }).visibilityState;
+      delete (window as { __grafanaImageRendererMessageChannel?: unknown })
+        .__grafanaImageRendererMessageChannel;
+    });
+
+    function startAutoRefresh() {
+      renderRefresh();
+      fireEvent.click(screen.getByRole('button', { name: 'pick 1m' }));
+    }
+
+    it('should refresh on each tick while the tab is visible', () => {
+      startAutoRefresh();
+      const before = count();
+
+      act(() => vi.advanceTimersByTime(60000));
+
+      expect(count()).toBe(before + 1);
+    });
+
+    it('should not refresh while the tab is hidden', () => {
+      startAutoRefresh();
+      const before = count();
+      setVisibility('hidden');
+
+      act(() => vi.advanceTimersByTime(180000));
+
+      expect(count()).toBe(before);
+    });
+
+    it('should refresh once when the tab becomes visible after a skipped tick', () => {
+      startAutoRefresh();
+      const before = count();
+      setVisibility('hidden');
+      act(() => vi.advanceTimersByTime(180000));
+
+      setVisibility('visible');
+      act(() => document.dispatchEvent(new Event('visibilitychange')));
+      act(() => document.dispatchEvent(new Event('visibilitychange')));
+
+      expect(count()).toBe(before + 1);
+    });
+
+    it('should not refresh when the tab becomes visible without a skipped tick', () => {
+      startAutoRefresh();
+      const before = count();
+      setVisibility('hidden');
+      act(() => vi.advanceTimersByTime(30000));
+
+      setVisibility('visible');
+      act(() => document.dispatchEvent(new Event('visibilitychange')));
+
+      expect(count()).toBe(before);
+    });
+
+    it('should not start the timer in the image renderer', () => {
+      (
+        window as { __grafanaImageRendererMessageChannel?: unknown }
+      ).__grafanaImageRendererMessageChannel = () => {};
+      startAutoRefresh();
+      const before = count();
+
+      act(() => vi.advanceTimersByTime(180000));
+
+      expect(count()).toBe(before);
+    });
   });
 });

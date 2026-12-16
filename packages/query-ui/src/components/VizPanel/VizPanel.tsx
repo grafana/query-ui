@@ -42,6 +42,7 @@ export function VizPanel(props: VizPanelProps) {
     fieldConfig,
     panelOptions,
     panelData,
+    timeZone,
     onChangeTimeRange,
     onCancelQuery,
     onFieldConfigChange,
@@ -87,7 +88,7 @@ export function VizPanel(props: VizPanelProps) {
                       title={title}
                       options={panelOptions}
                       data={panelData}
-                      timeZone={'browser'}
+                      timeZone={timeZone}
                       width={innerWidth}
                       height={innerHeight}
                       renderCounter={0}

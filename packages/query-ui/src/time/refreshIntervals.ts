@@ -38,7 +38,8 @@ export function getAllowedIntervals({
 
 /**
  * The URL value as an allowed interval, rounded down to the closest one. A
- * value below every allowed interval becomes the smallest one. Returns `''`
+ * value below every allowed interval becomes the smallest one. The order of
+ * `intervals` doesn't matter. Returns `''`
  * when the value isn't an interval or nothing is allowed.
  */
 export function resolveRefreshInterval({
@@ -57,9 +58,13 @@ export function resolveRefreshInterval({
   }
 
   const valueMs = rangeUtil.intervalToMs(value);
-  let selected = intervals[0];
+  // `intervals` has no ordering requirement, so scan a sorted copy.
+  const sorted = [...intervals].sort(
+    (a, b) => rangeUtil.intervalToMs(a) - rangeUtil.intervalToMs(b),
+  );
+  let selected = sorted[0];
 
-  for (const interval of intervals.slice(1)) {
+  for (const interval of sorted.slice(1)) {
     if (rangeUtil.intervalToMs(interval) > valueMs) {
       break;
     }
