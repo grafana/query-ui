@@ -26,6 +26,7 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | `PanelBuilders.stat()` …`.build()`        | `VizConfigBuilders.stat()` …`.build()` + `<VizPanel>`                                 |
 | `VizPanel` `menu` (`VizPanelMenu`)        | `<VizPanel>` with `menu={<Menu>…</Menu>}` or `menu={() => <Menu>…</Menu>}`            |
 | `VizPanel.state.titleItems`               | `<VizPanel titleItems={<><Badge /><ExploreButton /></>}>` takes JSX beside the title. |
+| `VizPanel` query errors                   | `<VizPanel data={data}>` shows query errors in the header tooltip automatically.      |
 | `SceneFlexLayout`, `SceneCSSGridLayout`   | `<GridPanelLayout>`                                                                   |
 | `sceneGraph.interpolate()`                | `useInterpolator()`                                                                   |
 | `sceneGraph.getTimeRange()`               | `useTimeRange()`                                                                      |
@@ -114,6 +115,16 @@ Scenes declares variables on the scene and renders them in `controls`. In query-
 ```
 
 `AdhocFiltersProvider` interpolates its own `datasource`, so `$ds` works there. `useDataQuery` applies the filters from the closest provider.
+
+`useDataQuery` sends the filters of the closest provider in `request.filters`, and the data source adds them to every query. That matches the Scenes default, `applyMode: 'auto'`. For a Scenes variable with `applyMode: 'manual'`, set `applyMode="manual"` on the provider. `useDataQuery` then sends no filters, and you put them in each query yourself with `AdhocFiltersVariable` and `${filters}`:
+
+```tsx
+<AdhocFiltersProvider datasource={{ uid: '${ds}' }} applyMode="manual">
+  <AdhocFiltersVariable name="filters">
+    <Page />
+  </AdhocFiltersVariable>
+</AdhocFiltersProvider>
+```
 
 ## SceneApp to react-router
 

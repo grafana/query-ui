@@ -8,6 +8,7 @@ import {
   type PanelData,
   PanelPlugin,
   type PanelProps,
+  toDataFrame,
 } from '@grafana/data';
 import { getPluginImportUtils } from '@grafana/runtime';
 
@@ -34,14 +35,17 @@ vi.mock('@grafana/ui', () => ({
     width,
     height,
     titleItems,
+    statusMessage,
   }: {
     children: (width: number, height: number) => ReactNode;
     width: number;
     height: number;
     titleItems?: ReactNode;
+    statusMessage?: string;
   }) => (
     <div>
       {titleItems}
+      {statusMessage && <span role="status">{statusMessage}</span>}
       {children(width, height)}
     </div>
   ),
@@ -80,10 +84,12 @@ function TimeRangeWrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function FakePanel({ replaceVariables, timeZone }: PanelProps) {
+function FakePanel({ data, replaceVariables, timeZone }: PanelProps) {
   return (
     <>
-      <div>{replaceVariables('Fake panel in $env')}</div>
+      <div data-series-count={data.series.length}>
+        {replaceVariables('Fake panel in $env')}
+      </div>
       <div>zone: {timeZone}</div>
     </>
   );
@@ -140,6 +146,42 @@ describe('VizPanel', () => {
     expect(
       screen.getByRole('button', { name: 'Histogram analysis' }),
     ).toBeInTheDocument();
+  });
+
+  it('should clear the header error when the query recovers', () => {
+    const failed: PanelData = {
+      ...data,
+      state: LoadingState.Error,
+      errors: [{ message: 'bad query' }],
+    };
+    const { rerender } = render(
+      <VizPanel vizConfig={vizConfig} data={failed} />,
+      { wrapper: TimeRangeWrapper },
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('bad query');
+
+    rerender(<VizPanel vizConfig={vizConfig} data={data} />);
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('should keep partial results visible alongside the error', () => {
+    const partial: PanelData = {
+      ...data,
+      series: [toDataFrame({ fields: [{ name: 'A', values: [1] }] })],
+      errors: [{ message: 'timeout' }],
+    };
+
+    render(<VizPanel vizConfig={vizConfig} data={partial} />, {
+      wrapper: TimeRangeWrapper,
+    });
+
+    expect(screen.getByRole('status')).toHaveTextContent(/^timeout$/);
+    expect(screen.getByText(/^Fake panel in/)).toHaveAttribute(
+      'data-series-count',
+      '1',
+    );
   });
 
   it('interpolates variables through replaceVariables', () => {

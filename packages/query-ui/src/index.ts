@@ -24,6 +24,7 @@ export {
   type AdHocFiltersComboboxProps,
 } from './filters/AdHocFiltersCombobox';
 export {
+  type AdhocFiltersApplyMode,
   AdhocFiltersContext,
   type AdhocFiltersContextState,
   AdhocFiltersProvider,
