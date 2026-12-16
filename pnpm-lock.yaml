@@ -145,7 +145,7 @@ importers:
         specifier: ^9.0.0
         version: 9.0.0(ee399fbd4c01b1bf75d4aa9ffa9a8e71)
       '@grafana/plugin-e2e':
-        specifier: ^3.11.0
+        specifier: ^3.11.1
         version: 3.11.1(@playwright/test@1.66.0)
       '@grafana/sign-plugin':
         specifier: ^3.3.3
@@ -10638,7 +10638,7 @@ snapshots:
       debug: 4.4.3(supports-color@10.2.2)
       globby: 11.1.0
       is-glob: 4.0.3
-      semver: 7.8.5
+      semver: 7.8.6
       tsutils: 3.21.0(@typescript/typescript6@6.0.2)
     optionalDependencies:
       typescript: '@typescript/typescript6@6.0.2'
@@ -10653,7 +10653,7 @@ snapshots:
       '@typescript-eslint/visitor-keys': 8.66.0
       debug: 4.4.3(supports-color@10.2.2)
       minimatch: 10.2.6
-      semver: 7.8.5
+      semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(@typescript/typescript6@6.0.2)
       typescript: '@typescript/typescript6@6.0.2'
