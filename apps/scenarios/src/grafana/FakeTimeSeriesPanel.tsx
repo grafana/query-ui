@@ -46,7 +46,7 @@ function FakeTimeSeriesPanel({
     return <div className={styles.message}>Loading…</div>;
   }
 
-  if (data.state === LoadingState.Error) {
+  if (data.state === LoadingState.Error && data.series.length === 0) {
     return (
       <div className={styles.message}>
         {data.error?.message ?? 'Query failed'}
