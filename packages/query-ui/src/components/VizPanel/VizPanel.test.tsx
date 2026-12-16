@@ -1,9 +1,9 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import type * as ReactUse from 'react-use';
 import {
   createTheme,
   getDefaultTimeRange,
+  getTimeZone,
   LoadingState,
   type PanelData,
   PanelPlugin,
@@ -16,6 +16,11 @@ import { TimeRangeContextProvider } from '../../time/TimeRangeContext';
 import { DefineVariable } from '../../variables/DefineVariable';
 import type { VizConfig } from './PanelBuilders/types';
 import { VizPanel } from './VizPanel';
+
+vi.mock(import('@grafana/data'), async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, getTimeZone: vi.fn(original.getTimeZone) };
+});
 
 vi.mock('@grafana/runtime', () => ({
   config: { theme2: createTheme() },
@@ -53,9 +58,9 @@ vi.mock('@grafana/ui', () => ({
 }));
 
 // jsdom has no layout, so the real hook measures 0x0 and renders no panel
-vi.mock('react-use', async (importOriginal) => ({
-  ...(await importOriginal<typeof ReactUse>()),
-  useMeasure: () => [() => {}, { width: 400, height: 300 }],
+vi.mock(import('react-use'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  useMeasure: () => [() => {}, new DOMRect(0, 0, 400, 300)],
 }));
 
 const vizConfig = {
@@ -79,16 +84,20 @@ function TimeRangeWrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function FakePanel({ data, replaceVariables }: PanelProps) {
+function FakePanel({ data, replaceVariables, timeZone }: PanelProps) {
   return (
-    <div data-series-count={data.series.length}>
-      {replaceVariables('Fake panel in $env')}
-    </div>
+    <>
+      <div data-series-count={data.series.length}>
+        {replaceVariables('Fake panel in $env')}
+      </div>
+      <div>zone: {timeZone}</div>
+    </>
   );
 }
 
 describe('VizPanel', () => {
   beforeEach(() => {
+    vi.mocked(getTimeZone).mockReturnValue('Europe/Oslo');
     vi.mocked(getPluginImportUtils).mockReturnValue({
       getPanelPluginFromCache: () => new PanelPlugin(FakePanel),
       importPanelPlugin: () => new Promise(() => {}),
@@ -97,6 +106,7 @@ describe('VizPanel', () => {
 
   afterEach(() => {
     cleanup();
+    vi.mocked(getTimeZone).mockReset();
   });
 
   it('renders the panel plugin component', () => {
@@ -105,6 +115,22 @@ describe('VizPanel', () => {
     });
 
     expect(screen.getByText(/^Fake panel in/)).toBeInTheDocument();
+  });
+
+  it('should use the explicit zone and then the profile default', () => {
+    const panel = <VizPanel vizConfig={vizConfig} data={data} />;
+
+    const { rerender } = render(
+      <TimeRangeContextProvider timeZone="utc">
+        {panel}
+      </TimeRangeContextProvider>,
+    );
+
+    expect(screen.getByText('zone: utc')).toBeInTheDocument();
+
+    rerender(<TimeRangeContextProvider>{panel}</TimeRangeContextProvider>);
+
+    expect(screen.getByText('zone: Europe/Oslo')).toBeInTheDocument();
   });
 
   it('should pass title items to the panel header', () => {
