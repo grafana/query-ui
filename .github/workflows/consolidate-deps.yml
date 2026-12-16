@@ -113,30 +113,18 @@ jobs:
         continue-on-error: true
         run: pnpm preflight
 
-      # The key powers the advisory summary and the red-preflight triage —
-      # neither is worth killing the run over, so a missing/failed fetch
-      # degrades to "no summary, no triage" instead of "no consolidated PR".
-      - name: Get Anthropic API key from Vault
-        id: secrets
-        if: steps.inventory.outputs.count != '0' || steps.vulnpatch.outputs.patched != '0'
-        continue-on-error: true
-        uses: grafana/shared-workflows/actions/get-vault-secrets@2e3743a1f8abfd3e921e53a7726ec0744c11bb01 # get-vault-secrets/v2.0.1
-        with:
-          # The pde-digest tool's existing key (ci/repo/grafana/design/
-          # pde-digest) — one team key shared across this repo's Claude
-          # automations rather than a second provisioning.
-          repo_secrets: |
-            ANTHROPIC_API_KEY=pde-digest:anthropic-api-key
-
       # Red preflight → the consolidate-deps skill's CI triage mode: revert
       # the offending bump or apply a known recovery, never open-ended repair.
       # The retry below re-verifies deterministically — the agent's own claim
       # of success is not trusted.
       - name: Triage preflight failure (consolidate-deps skill)
-        if: (steps.inventory.outputs.count != '0' || steps.vulnpatch.outputs.patched != '0') && steps.preflight.outcome == 'failure' && steps.secrets.outcome == 'success'
-        uses: anthropics/claude-code-action@acfe7992852970efb4fee683d63d628e3e52df67 # v1.0.286
+        if: (steps.inventory.outputs.count != '0' || steps.vulnpatch.outputs.patched != '0') && steps.preflight.outcome == 'failure'
+        uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ fromJSON(steps.secrets.outputs.secrets).ANTHROPIC_API_KEY }}
+          anthropic_federation_rule_id: fdrl_01S3Q55AsHdwW372YCwUowWu
+          anthropic_organization_id: 44210b8f-90d7-4121-8221-7bb85b5fbd58
+          anthropic_service_account_id: svac_01V9AVhM9kSE6EkHd3oFYqhZ
+          anthropic_workspace_id: wrkspc_01MZCUUL5kCcwcwW7bCEFF9i
           github_token: ${{ secrets.GITHUB_TOKEN }}
           show_full_output: true
           allowed_bots: '*'
