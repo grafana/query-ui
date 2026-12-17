@@ -168,8 +168,8 @@ function StackHost({ props, children }: HostProps) {
       gap={spacing(props.gap) ?? 1}
       alignItems={oneOf(props.alignItems, ALIGN)}
       justifyContent={oneOf(props.justifyContent, JUSTIFY)}
-      wrap={bool(props.wrap) ? 'wrap' : undefined}
-      flex={num(props.grow, 0, 10)}
+      wrap={bool(props.wrap)}
+      grow={num(props.grow, 0, 10)}
     >
       {children}
     </Stack>
@@ -180,14 +180,25 @@ function BoxHost({ props, children }: HostProps) {
   return (
     <Box
       padding={spacing(props.padding)}
-      backgroundColor={oneOf(props.background, [
+      backgroundColor={oneOf(props.backgroundColor, [
         'primary',
         'secondary',
         'canvas',
       ] as const)}
-      borderStyle={oneOf(props.border, ['solid', 'dashed'] as const)}
-      borderColor={props.border ? 'weak' : undefined}
-      borderRadius={props.border ? 'default' : undefined}
+      borderStyle={oneOf(props.borderStyle, ['solid', 'dashed'] as const)}
+      borderColor={oneOf(props.borderColor, [
+        'weak',
+        'medium',
+        'strong',
+      ] as const)}
+      borderRadius={oneOf(props.borderRadius, [
+        'default',
+        'sm',
+        'md',
+        'lg',
+        'pill',
+        'circle',
+      ] as const)}
       grow={num(props.grow, 0, 10)}
     >
       {children}
@@ -205,14 +216,23 @@ const TEXT_VARIANTS = [
   'body',
   'bodySmall',
 ] as const;
-const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
+const TEXT_ELEMENTS = [
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'span',
+  'p',
+  'li',
+] as const;
 
 function TextHost({ props, children }: HostProps) {
-  const variant = oneOf(props.variant, TEXT_VARIANTS) ?? 'body';
   return (
     <Text
-      element={oneOf(variant, HEADINGS) ?? 'span'}
-      variant={variant}
+      element={oneOf(props.element, TEXT_ELEMENTS)}
+      variant={oneOf(props.variant, TEXT_VARIANTS)}
       color={oneOf(props.color, [
         'primary',
         'secondary',
@@ -230,20 +250,22 @@ function TextHost({ props, children }: HostProps) {
   );
 }
 
+const BADGE_COLORS = [
+  'blue',
+  'red',
+  'green',
+  'orange',
+  'purple',
+  'darkgrey',
+] as const;
+type BadgeColor = (typeof BADGE_COLORS)[number];
+
 function BadgeHost({ props }: HostProps) {
   return (
     <Badge
       text={str(props.text, 80) ?? ''}
-      color={
-        oneOf(props.color, [
-          'blue',
-          'red',
-          'green',
-          'orange',
-          'purple',
-          'darkgrey',
-        ] as const) ?? 'blue'
-      }
+      // @grafana/ui's types require a color, but its Badge draws without one.
+      color={oneOf(props.color, BADGE_COLORS) as BadgeColor}
       icon={icon(props.icon)}
       tooltip={str(props.tooltip)}
     />
@@ -254,16 +276,14 @@ function ButtonHost({ props, children, childCount }: HostProps) {
   const onClick = useHandler(props.onClick);
   return (
     <Button
-      variant={
-        oneOf(props.variant, [
-          'primary',
-          'secondary',
-          'destructive',
-          'success',
-        ] as const) ?? 'secondary'
-      }
+      variant={oneOf(props.variant, [
+        'primary',
+        'secondary',
+        'destructive',
+        'success',
+      ] as const)}
       fill={oneOf(props.fill, ['solid', 'outline', 'text'] as const)}
-      size={oneOf(props.size, ['sm', 'md', 'lg'] as const) ?? 'sm'}
+      size={oneOf(props.size, ['sm', 'md', 'lg'] as const)}
       icon={icon(props.icon)}
       tooltip={str(props.tooltip)}
       // Icon-only buttons need a name for screen readers; the tooltip is the closest one.
@@ -306,7 +326,7 @@ function RadioButtonGroupHost({ props }: HostProps) {
           ? props.value
           : undefined
       }
-      size={oneOf(props.size, ['sm', 'md'] as const) ?? 'sm'}
+      size={oneOf(props.size, ['sm', 'md'] as const)}
       onChange={(v) => onChange?.(v)}
     />
   );

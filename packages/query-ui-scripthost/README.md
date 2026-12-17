@@ -47,17 +47,19 @@ export function MyPage() {
 
 Scripts import from three modules, each named after the package its exports stand in for. Every export is also a global. No other module can be imported, and importing a name from the wrong module fails with an error that names the right one.
 
-| Module              | Export                                 | What it does                                                                                             |
-| ------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `@grafana/react`    | `useState(initial)`                    | Component state, as in React                                                                             |
-|                     | `h`, `Fragment`                        | The JSX factory. JSX compiles to these, so scripts only import them to call `h` directly.                |
-| `@grafana/ui`       | `Stack`, `Box`                         | Layout (`direction`, `gap`, `alignItems`, `justifyContent`, `wrap`; `padding`, `border`, `background`)   |
-|                     | `Text`, `Badge`                        | Text and status labels                                                                                   |
-|                     | `Button`, `RadioButtonGroup`, `Switch` | Controls. Handlers get plain values: nothing for `onClick`, the value for `onChange`.                    |
-| `@grafana/query-ui` | `Grid`, `GridItem`                     | Panel grid (`columns`, `minColumnWidth`, `rowHeight`, `gap`; items take `colSpan`, `rowSpan`)            |
-|                     | `Panel`                                | A query-ui `VizPanel` with `viz`, `title`, `query`, `unit`, `thresholds`, `options`, `actions`, and more |
-|                     | `useQuery(query)`                      | Reduced results for a query: `{ state, series: [{ name, labels, last, mean, min, max }] }`               |
-|                     | `useTimeRange()`                       | The current time range as `{ from, to }` strings                                                         |
+| Module              | Export                                 | What it does                                                                                                             |
+| ------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `@grafana/react`    | `useState(initial)`                    | Component state, as in React                                                                                             |
+|                     | `h`, `Fragment`                        | The JSX factory. JSX compiles to these, so scripts only import them to call `h` directly.                                |
+| `@grafana/ui`       | `Stack`, `Box`                         | Layout (`direction`, `gap`, `alignItems`, `justifyContent`, `wrap`, `grow`; `padding`, `borderStyle`, `backgroundColor`) |
+|                     | `Text`, `Badge`                        | Text and status labels                                                                                                   |
+|                     | `Button`, `RadioButtonGroup`, `Switch` | Controls. Handlers get plain values: nothing for `onClick`, the value for `onChange`.                                    |
+| `@grafana/query-ui` | `Grid`, `GridItem`                     | Panel grid (`columns`, `minColumnWidth`, `rowHeight`, `gap`; items take `colSpan`, `rowSpan`)                            |
+|                     | `Panel`                                | A query-ui `VizPanel` with `viz`, `title`, `query`, `unit`, `thresholds`, `options`, `actions`, and more                 |
+|                     | `useQuery(query)`                      | Reduced results for a query: `{ state, series: [{ name, labels, last, mean, min, max }] }`                               |
+|                     | `useTimeRange()`                       | The current time range as `{ from, to }` strings                                                                         |
+
+The `@grafana/ui` exports take the prop names, values and defaults of the components they're named after, so what you know about `@grafana/ui` applies to scripts too. They accept a subset of each component's props.
 
 `SCRIPT_MODULES` in `src/sandbox/api.ts` lists every export by module. The props each component accepts are in `src/renderer/ScriptNodes.tsx`.
 
