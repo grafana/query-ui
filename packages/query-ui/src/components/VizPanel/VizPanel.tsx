@@ -4,6 +4,7 @@ import { useMeasure } from 'react-use';
 import { LoadingState, type PanelData } from '@grafana/data';
 import { PanelChrome, PanelContextProvider } from '@grafana/ui';
 
+import { getPanelErrorMessage } from './getPanelErrorMessage';
 import type { VizConfig } from './PanelBuilders/types';
 import { usePanelContextState } from './usePanelContextState';
 import { useVizPanel } from './useVizPanel';
@@ -42,6 +43,7 @@ export function VizPanel(props: VizPanelProps) {
     fieldConfig,
     panelOptions,
     panelData,
+    timeZone,
     onChangeTimeRange,
     onCancelQuery,
     onFieldConfigChange,
@@ -71,6 +73,7 @@ export function VizPanel(props: VizPanelProps) {
               width={width}
               height={height}
               loadingState={isLoading ? LoadingState.Loading : undefined}
+              statusMessage={getPanelErrorMessage(panelData)}
               actions={props.actions}
               // PanelChrome only allows showMenuAlways with `collapsible`, which
               // defaults to false
@@ -87,7 +90,7 @@ export function VizPanel(props: VizPanelProps) {
                       title={title}
                       options={panelOptions}
                       data={panelData}
-                      timeZone={'browser'}
+                      timeZone={timeZone}
                       width={innerWidth}
                       height={innerHeight}
                       renderCounter={0}

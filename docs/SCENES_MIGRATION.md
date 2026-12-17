@@ -14,6 +14,7 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | ----------------------------------------- | ------------------------------------------------------------------------------------- |
 | `SceneTimeRange`                          | `TimeRangeContextProvider` (once, at the app root)                                    |
 | URL sync (`UrlSyncContextProvider`)       | `UrlStateProvider` (once, at the app root)                                            |
+| `UrlSyncContextProvider` `namespace`      | `<UrlStateProvider namespace>`; `from`, `to`, `timezone` stay unprefixed by default   |
 | `SceneVariableSet` + `DataSourceVariable` | `<DataSourceVariable name pluginId>`, nested around the pages that use it             |
 | `CustomVariable` / `ConstantVariable`     | `<DefineVariable>`                                                                    |
 | `QueryVariable`                           | `<QueryVariable>`                                                                     |
@@ -21,9 +22,11 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | `VariableValueSelectors`                  | `<VariableValueCombobox name>`, `<AdHocFiltersCombobox>`                              |
 | `SceneTimePicker`, `SceneRefreshPicker`   | `<TimeRangeContextPicker>`, `<TimeRangeRefresh>`                                      |
 | `SceneQueryRunner` (`$data`)              | `useDataQuery()`                                                                      |
+| `AnnotationsDataLayer`                    | `useAnnotationQuery()` + `useApplyAnnotations()`                                      |
 | `PanelBuilders.stat()` …`.build()`        | `VizConfigBuilders.stat()` …`.build()` + `<VizPanel>`                                 |
 | `VizPanel` `menu` (`VizPanelMenu`)        | `<VizPanel>` with `menu={<Menu>…</Menu>}` or `menu={() => <Menu>…</Menu>}`            |
 | `VizPanel.state.titleItems`               | `<VizPanel titleItems={<><Badge /><ExploreButton /></>}>` takes JSX beside the title. |
+| `VizPanel` query errors                   | `<VizPanel data={data}>` shows query errors in the header tooltip automatically.      |
 | `SceneFlexLayout`, `SceneCSSGridLayout`   | `<GridPanelLayout>`                                                                   |
 | `sceneGraph.interpolate()`                | `useInterpolator()`                                                                   |
 | `sceneGraph.getTimeRange()`               | `useTimeRange()`                                                                      |
@@ -32,6 +35,8 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | `SceneAppPage` `drilldowns`               | a route with a param, read with `useParams()`                                         |
 | `getParentPage` (breadcrumbs)             | `pageNav.parentItem`                                                                  |
 | `preserveUrlKeys`                         | handle it yourself for now                                                            |
+
+For annotations, refer to [ANNOTATIONS.md](ANNOTATIONS.md).
 
 ## App root
 
@@ -110,6 +115,16 @@ Scenes declares variables on the scene and renders them in `controls`. In query-
 ```
 
 `AdhocFiltersProvider` interpolates its own `datasource`, so `$ds` works there. `useDataQuery` applies the filters from the closest provider.
+
+`useDataQuery` sends the filters of the closest provider in `request.filters`, and the data source adds them to every query. That matches the Scenes default, `applyMode: 'auto'`. For a Scenes variable with `applyMode: 'manual'`, set `applyMode="manual"` on the provider. `useDataQuery` then sends no filters, and you put them in each query yourself with `AdhocFiltersVariable` and `${filters}`:
+
+```tsx
+<AdhocFiltersProvider datasource={{ uid: '${ds}' }} applyMode="manual">
+  <AdhocFiltersVariable name="filters">
+    <Page />
+  </AdhocFiltersVariable>
+</AdhocFiltersProvider>
+```
 
 ## SceneApp to react-router
 

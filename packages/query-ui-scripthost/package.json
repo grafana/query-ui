@@ -1,6 +1,6 @@
 {
   "name": "@grafana/query-ui-scripthost",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": false,
   "description": "Run sandboxed dashboard scripts in QuickJS and render them with query-ui and Grafana UI components",
   "license": "Apache-2.0",
@@ -39,10 +39,10 @@
   },
   "devDependencies": {
     "@grafana/query-ui": "workspace:*",
-    "@testing-library/dom": "10.4.1",
+    "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "7.0.1",
-    "@testing-library/react": "16.3.2",
-    "@testing-library/user-event": "14.6.5",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "@vitejs/plugin-react": "6.0.5",
@@ -50,7 +50,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "4.1.11"
+    "vitest": "4.1.12"
   },
   "repository": {
     "type": "git",

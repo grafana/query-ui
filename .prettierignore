@@ -27,3 +27,5 @@ apps/scenarios/test-results
 # Claude Code worktrees are independent checkouts with their own generated
 # files; the whole-tree check must not walk into them.
 .claude/worktrees
+
+.atlas
