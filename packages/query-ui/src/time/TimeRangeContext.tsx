@@ -1,4 +1,4 @@
-import { createContext, useCallback, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 import React from 'react';
 import { type DateTime, getTimeZone, type TimeRange } from '@grafana/data';
 import type { TimeZone } from '@grafana/schema';
@@ -17,6 +17,13 @@ export interface TimeRangeContextState {
   /** Changes the time zone, and syncs it to the `timezone` URL key. */
   onChangeTimeZone(timeZone: TimeZone): void;
   onRefresh(): void;
+  /**
+   * The state of the provider above this one, which has its own `parent` in
+   * turn. Unset on the top provider. A nested range reads and sets the range
+   * around it through it, the way `TimeNavigatorPanel` sets the range it
+   * selects.
+   */
+  parent?: TimeRangeContextState;
 }
 
 /** The part of the state that a `cacheKey` remembers across an unmount. */
@@ -59,7 +66,9 @@ export interface TimeRangeContextProviderProps {
   initTo?: string;
   /**
    * The time zone the range is evaluated in. A time zone in the `timezone` URL
-   * key wins over this prop. Defaults to the user's time zone.
+   * key wins over this prop. Defaults to the time zone of the provider above,
+   * so a nested range follows the page's, and to the user's time zone when
+   * there is none.
    */
   timeZone?: TimeZone;
   /**
@@ -67,6 +76,10 @@ export interface TimeRangeContextProviderProps {
    * restores the range the user was on instead of evaluating `initFrom`/`initTo`
    * again. A cached range wins over `initFrom`/`initTo`. The key is read once, on
    * mount; changing it later stores the range under the new key without re-reading.
+   *
+   * Defaults to `root`. A provider nested inside another one has no default: it
+   * caches nothing without a key of its own, so it never picks up the outer
+   * range from the cache.
    *
    * The range is kept in the closest cache from `CacheContext`, or in a shared
    * default cache when no `CacheProvider` is mounted above.
@@ -92,7 +105,8 @@ export interface TimeRangeContextProviderProps {
  * overwrites the outer one.
  */
 export function TimeRangeContextProvider(props: TimeRangeContextProviderProps) {
-  const state = useTimeRangeState(props);
+  const parent = useContext(TimeRangeContext);
+  const state = useTimeRangeState(props, parent);
 
   return (
     <TimeRangeContext.Provider value={state}>
@@ -101,23 +115,32 @@ export function TimeRangeContextProvider(props: TimeRangeContextProviderProps) {
   );
 }
 
-function useTimeRangeState({
-  initFrom = defaultFrom,
-  initTo = defaultTo,
-  timeZone,
-  cacheKey = 'root',
-  staleTime = defaultStaleTime,
-}: TimeRangeContextProviderProps): TimeRangeContextState {
+function useTimeRangeState(
+  {
+    initFrom = defaultFrom,
+    initTo = defaultTo,
+    timeZone,
+    cacheKey: cacheKeyProp,
+    staleTime = defaultStaleTime,
+  }: TimeRangeContextProviderProps,
+  parent: TimeRangeContextState | undefined,
+): TimeRangeContextState {
+  const cacheKey = cacheKeyProp ?? (parent ? undefined : 'root');
   const cache = useCache();
   // Starts from the counter the cached range was evaluated at, so a remount
   // restores that range instead of mistaking it for one a refresh has outdated.
-  const [refreshCounter, setRefreshCounter] = useState<number>(
-    () => cache.get<CachedTimeRangeState>(cacheKey)?.refreshCounter ?? 0,
+  const [refreshCounter, setRefreshCounter] = useState<number>(() =>
+    cacheKey
+      ? (cache.get<CachedTimeRangeState>(cacheKey)?.refreshCounter ?? 0)
+      : 0,
   );
 
   const [urlState, updateUrlState] = useUrlState<TimeRangeUrlState>(urlKeys);
   const validTimeZone =
-    validZone(urlState.timezone) || getValidTimeZone(timeZone) || getTimeZone();
+    validZone(urlState.timezone) ||
+    getValidTimeZone(timeZone) ||
+    parent?.timeZone ||
+    getTimeZone();
 
   const onChangeTimeRange = useCallback(
     (timeRange: TimeRange) => {
@@ -138,8 +161,10 @@ function useTimeRangeState({
     setRefreshCounter((value) => value + 1);
   }, []);
 
-  return React.useMemo(() => {
-    const cached = cache.get<CachedTimeRangeState>(cacheKey);
+  const own = React.useMemo(() => {
+    const cached = cacheKey
+      ? cache.get<CachedTimeRangeState>(cacheKey)
+      : undefined;
     const prevFrom = cached?.from ?? initFrom;
     const prevTo = cached?.to ?? initTo;
 
@@ -166,11 +191,13 @@ function useTimeRangeState({
       undefined,
     );
 
-    cache.set<CachedTimeRangeState>(
-      cacheKey,
-      { from, to, value, refreshCounter, timeZone: validTimeZone },
-      staleTime,
-    );
+    if (cacheKey) {
+      cache.set<CachedTimeRangeState>(
+        cacheKey,
+        { from, to, value, refreshCounter, timeZone: validTimeZone },
+        staleTime,
+      );
+    }
 
     return {
       value,
@@ -195,6 +222,13 @@ function useTimeRangeState({
     onChangeTimeZone,
     onRefresh,
   ]);
+
+  // Attached apart from the range, so a change to the parent doesn't evaluate
+  // this range again, which would move a range relative to now.
+  return React.useMemo(
+    () => (parent ? { ...own, parent } : own),
+    [own, parent],
+  );
 }
 
 /** Keeps a raw range that parses, and drops one that does not. */
