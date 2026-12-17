@@ -1,6 +1,7 @@
 import React, {
   createContext,
   useCallback,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -54,6 +55,11 @@ export interface AdhocFiltersContextState {
    * never shown, edited, or removed through the UI.
    */
   baseFilters?: AdHocFilterWithLabels[];
+  /**
+   * Identifies this provider. Custom tag providers put it in their query keys
+   * so providers sharing a `QueryClient` don't share each other's results.
+   */
+  providerId?: string;
   /** Called instead of `datasource.getTagKeys` when set. */
   getTagKeys?: TagKeysProvider;
   /** Called instead of `datasource.getTagValues` when set. */
@@ -92,8 +98,8 @@ export interface AdhocFiltersProviderProps {
    * cut a long list short. It gets the data source and the options the editor
    * would pass to it, and may return `MetricFindValue[]` or `GetTagResponse`.
    *
-   * Results are cached by the request options, not by this function, so a new
-   * function doesn't re-fetch. Don't depend on values that change; read them
+   * Results are cached by the request options and this provider, not by this
+   * function, so a new function doesn't re-fetch. Don't depend on values that change; read them
    * from a ref instead, or change another prop (like the filters) to re-fetch.
    */
   getTagKeys?: TagKeysProvider;
@@ -246,8 +252,11 @@ export function AdhocFiltersProvider({
     [commit],
   );
 
+  const providerId = useId();
+
   const value = useMemo<AdhocFiltersContextState>(
     () => ({
+      providerId,
       filters,
       datasource,
       baseFilters,
@@ -259,6 +268,7 @@ export function AdhocFiltersProvider({
       onRemoveFilter,
     }),
     [
+      providerId,
       filters,
       datasource,
       baseFilters,

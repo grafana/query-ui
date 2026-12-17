@@ -42,8 +42,14 @@ export function useAdHocFilterOptions({
   key,
   editedKey,
 }: AdHocFilterOptionsInput): AdHocFilterOptions {
-  const { datasource, filters, baseFilters, getTagKeys, getTagValues } =
-    useAdhocFilters();
+  const {
+    providerId,
+    datasource,
+    filters,
+    baseFilters,
+    getTagKeys,
+    getTagValues,
+  } = useAdhocFilters();
   const { value: timeRange } = useTimeRange();
   const [dsInterpolated, dsLoading] = useInterpolator(datasource?.uid ?? '');
 
@@ -68,9 +74,15 @@ export function useAdHocFilterOptions({
   );
 
   const keysQuery = useQuery({
-    queryKey: ['adhoc-tag-keys', dsInterpolated, keyFilters, timeRangeKey],
-    // The providers stay out of the query key: callers often pass a new
-    // function on each render.
+    queryKey: [
+      'adhoc-tag-keys',
+      dsInterpolated,
+      keyFilters,
+      timeRangeKey,
+      getTagKeys ? providerId : undefined,
+    ],
+    // The function stays out of the query key (callers often pass a new one on
+    // each render); the provider id keeps providers' results apart.
     queryFn: async () => {
       const ds = dsQuery.data!;
       const options = { filters: keyFilters, timeRange };
@@ -90,6 +102,7 @@ export function useAdHocFilterOptions({
       key,
       valueFilters,
       timeRangeKey,
+      getTagValues ? providerId : undefined,
     ],
     queryFn: async () => {
       const ds = dsQuery.data!;
