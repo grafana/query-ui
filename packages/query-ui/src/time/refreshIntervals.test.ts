@@ -22,6 +22,12 @@ describe('getAllowedIntervals', () => {
     ).toEqual(['5s', '1m']);
   });
 
+  it('should drop zero intervals and intervals too long for a timer', () => {
+    expect(
+      getAllowedIntervals({ intervals: ['0s', '1m', '24d', '25d', '365d'] }),
+    ).toEqual(['1m', '24d']);
+  });
+
   it('should drop intervals that do not parse', () => {
     expect(getAllowedIntervals({ intervals: ['5s', 'soon', '1m'] })).toEqual([
       '5s',

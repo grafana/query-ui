@@ -14,9 +14,14 @@ export const defaultRefreshIntervals = [
   '1d',
 ];
 
+// `setInterval` stores its delay as a 32-bit signed integer: a longer delay
+// overflows and fires immediately.
+const maxTimerDelayMs = 2147483647;
+
 /**
  * The intervals that are at least `minInterval`, in their original order.
- * Intervals that don't parse are dropped. An empty or zero `minInterval`
+ * Intervals that don't parse, are zero, or exceed the longest delay
+ * `setInterval` supports (about 24.8 days) are dropped. An empty or zero `minInterval`
  * keeps every valid interval.
  */
 export function getAllowedIntervals({
@@ -32,7 +37,7 @@ export function getAllowedIntervals({
   return intervals.filter((interval) => {
     const ms = toMs(interval);
 
-    return ms !== undefined && ms >= minMs;
+    return ms !== undefined && ms > 0 && ms <= maxTimerDelayMs && ms >= minMs;
   });
 }
 
