@@ -1,5 +1,11 @@
 {
   "grafana-scenes": {
+    "components": {
+      "time-picker": {
+        "move-backward-tooltip": "Move {{moveBackwardDuration}} backward",
+        "move-forward-tooltip": "Move {{moveForwardDuration}} forward"
+      }
+    },
     "variables": {
       "format-registry": {
         "formats": {
