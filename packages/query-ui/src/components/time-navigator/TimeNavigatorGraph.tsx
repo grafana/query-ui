@@ -6,7 +6,11 @@ import { PanelContextProvider, useStyles2 } from '@grafana/ui';
 
 import { usePanelContextState } from '../VizPanel/usePanelContextState';
 import type { useVizPanel } from '../VizPanel/useVizPanel';
-import { isDragSelect, toAbsoluteRange } from './timeNavigatorModel';
+import {
+  isDragSelect,
+  type SelectionColor,
+  toAbsoluteRange,
+} from './timeNavigatorModel';
 import { TimeNavigatorSelection } from './TimeNavigatorSelection';
 import { usePlotArea } from './usePlotArea';
 
@@ -17,6 +21,7 @@ export interface TimeNavigatorGraphProps {
   view: TimeRange;
   /** The time range the navigator selects. */
   selection: AbsoluteTimeRange;
+  selectionColor?: SelectionColor;
   timeZone: string;
   height: number;
   onSelect: (range: AbsoluteTimeRange) => void;
@@ -32,6 +37,7 @@ export function TimeNavigatorGraph({
   panel,
   view,
   selection,
+  selectionColor,
   timeZone,
   height,
   onSelect,
@@ -92,6 +98,7 @@ export function TimeNavigatorGraph({
           area={area}
           view={viewRange}
           selection={selection}
+          selectionColor={selectionColor}
           timeZone={timeZone}
           onChange={onSelect}
           onShowSelection={onShowSelection}

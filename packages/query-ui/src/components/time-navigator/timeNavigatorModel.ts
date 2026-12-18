@@ -15,6 +15,8 @@ export const minViewSpanMs = 1000;
 /** How many times wider than the selection "Show selection" frames the view. */
 export const showSelectionFactor = 4;
 
+export type SelectionColor = 'light-blue' | 'text';
+
 /** A selection gesture: moving the whole region, or dragging one of its edges. */
 export type SelectionGesture = 'move' | 'resize-start' | 'resize-end';
 

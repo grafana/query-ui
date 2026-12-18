@@ -23,6 +23,8 @@ function RequestsNavigator() {
 }
 ```
 
+The selection defaults to `light-blue`. Set `selectionColor="text"` on `TimeNavigatorPanel` to use the theme's text color for the selection fill, edges, and handles.
+
 The navigator draws in the same panel chrome as `VizPanel`. Small icon buttons in its header move and zoom its own range, and a calendar button opens Grafana's time range selector to set it. The graph pans the range from the x axis, and a double-click zooms it out. A range that ends at now stays relative to now as you zoom it. The calendar button needs Grafana 13.4 or later, the first version that shares `TimeRangeSelector` with plugins; older versions show the header without it. With a `UrlStateProvider` above, the navigator's range syncs to the next free url keys, such as `from2` and `to2`.
 
 `TimeNavigatorToggleButton` is a toolbar button that shows or hides the navigator, sized to sit beside `TimeRangeContextPicker`. You keep the state and pass it in:
