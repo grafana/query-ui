@@ -6,6 +6,7 @@ import {
   useId,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   useSyncExternalStore,
@@ -259,12 +260,29 @@ export function useUrlState<T extends UrlStateShape<T>>(
     Record<keyof T & string, string>
   >;
 
+  // The keys this owner held when it last committed. Starts as the ones it
+  // rendered with, and moves when it takes over keys a replaced owner released.
+  const held = useRef(claimed);
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
+
   useEffect(() => {
     // Strict mode runs the cleanup below between two mounts, so claim again to
     // take back the keys the first mount released. Effects run child before
     // parent, the reverse of the render order that handed the keys out, so the
     // keys from that first claim have to be asked for by name.
-    registry.claim(owner, claimedKeys, claimed);
+    registry.claim(owner, claimedKeys, held.current);
+
+    // A component replacing another in the same commit, like the page under a
+    // new route, rendered while the old one still held its keys. The old one
+    // has released them by now and this owner holds them instead: render again
+    // to read them.
+    const committed = registry.commit(owner) ?? claimed;
+
+    held.current = committed;
+
+    if (!sameMapping(committed, claimed)) {
+      rerender();
+    }
 
     return () => registry.release(owner);
   }, [registry, owner, claimedKeys, claimed]);
@@ -482,6 +500,18 @@ function sameValues(
         ? left === right
         : sameList(toList(left), toList(right));
     })
+  );
+}
+
+function sameMapping(
+  a: Readonly<Record<string, string>>,
+  b: Readonly<Record<string, string>>,
+): boolean {
+  const keys = Object.keys(a);
+
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => a[key] === b[key])
   );
 }
 

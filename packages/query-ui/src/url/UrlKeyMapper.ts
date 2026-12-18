@@ -41,6 +41,9 @@ export class UrlKeyManager {
   /** Every url key currently held by an owner. */
   #taken = new Set<string>();
 
+  /** Owners that have committed, as opposed to ones that only rendered. */
+  #committed = new Set<string>();
+
   constructor(options: UrlKeyManagerOptions = {}) {
     this.#namespace = options.namespace || undefined;
     this.#excludeFromNamespace = new Set(
@@ -90,7 +93,25 @@ export class UrlKeyManager {
     return claimed;
   }
 
-  /** Gives up every key held by `owner`. Values already in the URL stay there. */
+  /**
+   * Marks `owner` as mounted and returns the keys it holds now. Those can
+   * differ from what `claim` returned while it rendered: see `release`.
+   */
+  public commit(owner: string): Readonly<Record<string, string>> | undefined {
+    this.#committed.add(owner);
+
+    return this.#claims.get(owner);
+  }
+
+  /**
+   * Gives up every key held by `owner`. Values already in the URL stay there.
+   *
+   * An owner that has claimed but not yet committed takes over a released key
+   * it got a higher-numbered copy of. That is the owner that replaces this one
+   * in the same commit, such as the page under a new route: it rendered, and
+   * claimed, while the old page still held the key, and without the handover it
+   * would read `refresh2` while the URL carries `refresh`.
+   */
   public release(owner: string): void {
     const claimed = this.#claims.get(owner);
 
@@ -103,6 +124,61 @@ export class UrlKeyManager {
     }
 
     this.#claims.delete(owner);
+    this.#committed.delete(owner);
+
+    for (const urlKey of Object.values(claimed)) {
+      this.#handOver(urlKey);
+    }
+  }
+
+  /**
+   * Moves the first uncommitted owner holding a higher-numbered copy of the
+   * free `urlKey` onto it, then hands over the key that owner left.
+   */
+  #handOver(urlKey: string): void {
+    for (const [owner, claimed] of this.#claims) {
+      if (this.#committed.has(owner)) {
+        continue;
+      }
+
+      for (const [key, held] of Object.entries(claimed)) {
+        const freeNumber = this.#numberOf(key, urlKey);
+        const heldNumber = this.#numberOf(key, held);
+
+        if (
+          freeNumber === undefined ||
+          heldNumber === undefined ||
+          heldNumber <= freeNumber
+        ) {
+          continue;
+        }
+
+        this.#taken.delete(held);
+        this.#taken.add(urlKey);
+        this.#claims.set(owner, { ...claimed, [key]: urlKey });
+        this.#handOver(held);
+
+        return;
+      }
+    }
+  }
+
+  /**
+   * The number `urlKey` carries as a copy of `key`: 1 for the key itself, 2
+   * for `key2` and so on. Undefined when it isn't a copy of `key`.
+   */
+  #numberOf(key: string, urlKey: string): number | undefined {
+    const base = this.#namespaced(key);
+
+    if (urlKey === base) {
+      return 1;
+    }
+
+    const suffix = urlKey.slice(base.length);
+
+    return urlKey.startsWith(base) && /^[1-9]\d*$/.test(suffix)
+      ? Number(suffix)
+      : undefined;
   }
 
   /**

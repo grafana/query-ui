@@ -1,6 +1,12 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import { UrlKeyManager } from './UrlKeyMapper';
@@ -293,6 +299,59 @@ describe('useUrlState', () => {
         query: 'query2',
         page: 'page2',
       });
+    });
+  });
+
+  describe('across a route change', () => {
+    // Each route renders a consumer of its own for the same keys, the way a
+    // page component under each tab would. The new route renders, and claims
+    // its keys, before the old route's consumer releases them.
+    function Page() {
+      const [state] = useUrlState<Filters>(keys);
+      const navigate = useNavigate();
+      const { search } = useLocation();
+
+      return (
+        <>
+          <span data-testid="query">{state.query ?? ''}</span>
+          <button onClick={() => navigate(`/b${search}`)}>to b</button>
+        </>
+      );
+    }
+
+    // Two component types, so React mounts a new consumer on the route change
+    // instead of reusing the old one.
+    const PageA = () => <Page />;
+    const PageB = () => <Page />;
+
+    function renderRoutes(strict?: boolean) {
+      return render(
+        <MemoryRouter initialEntries={['/a?query=kept']}>
+          <UrlStateProvider>
+            <Routes>
+              <Route path="a" element={<PageA />} />
+              <Route path="b" element={<PageB />} />
+            </Routes>
+          </UrlStateProvider>
+        </MemoryRouter>,
+        { reactStrictMode: strict },
+      );
+    }
+
+    it('should hand the new route the keys the old one held', () => {
+      renderRoutes();
+
+      act(() => screen.getByRole('button', { name: 'to b' }).click());
+
+      expect(screen.getByTestId('query').textContent).toBe('kept');
+    });
+
+    it('should hand the new route the keys the old one held in StrictMode', () => {
+      renderRoutes(true);
+
+      act(() => screen.getByRole('button', { name: 'to b' }).click());
+
+      expect(screen.getByTestId('query').textContent).toBe('kept');
     });
   });
 
