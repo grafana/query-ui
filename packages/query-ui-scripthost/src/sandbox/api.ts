@@ -6,6 +6,10 @@
  * `renderer/ScriptNodes.tsx`, which validates every prop. The other exports
  * are defined inside the sandbox by `prelude.ts`. Anything not listed here is
  * rejected.
+ *
+ * A `@grafana/ui` export takes its component's prop names, values and
+ * defaults. The host can accept fewer props or values than the component, but
+ * doesn't rename them. Handlers still get plain values rather than events.
  */
 export const SCRIPT_MODULES = {
   /** The JSX factory and component state. */

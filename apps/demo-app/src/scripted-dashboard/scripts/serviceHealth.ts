@@ -97,8 +97,9 @@ export default function ServiceHealth() {
     <Stack direction="column" gap={2}>
       <Stack alignItems="center" justifyContent="space-between" wrap>
         <Stack alignItems="center" gap={2}>
-          <Text variant="h3">Checkout platform</Text>
+          <Text element="h3" variant="h3">Checkout platform</Text>
           <RadioButtonGroup
+            size="sm"
             value={env}
             options={[{ label: 'Production', value: 'prod' }, { label: 'Staging', value: 'staging' }]}
             onChange={(value) => setEnv(value)}
@@ -106,14 +107,14 @@ export default function ServiceHealth() {
           <Switch label="Only unhealthy" value={onlyUnhealthy} onChange={setOnlyUnhealthy} />
         </Stack>
         {open.length > 0 && (
-          <Button icon="times" fill="text" onClick={() => setOpen([])}>
+          <Button variant="secondary" size="sm" icon="times" fill="text" onClick={() => setOpen([])}>
             Close all drilldowns
           </Button>
         )}
       </Stack>
 
       {critical.length > 0 && (
-        <Box padding={1.5} border="solid" background="secondary">
+        <Box padding={1.5} borderStyle="solid" borderColor="weak" borderRadius="default" backgroundColor="secondary">
           <Stack alignItems="center" gap={1} wrap>
             <Badge color="red" icon="exclamation-triangle" text={critical.length + ' critical'} />
             <Text>Error rate above 5% for</Text>
@@ -121,7 +122,7 @@ export default function ServiceHealth() {
               <Text key={s} weight="bold">{s}</Text>
             ))}
             <Button
-              variant="primary"
+              size="sm"
               icon="search-plus"
               onClick={() => setOpen((current) => current.concat(critical.filter((s) => !current.includes(s))))}
             >
@@ -132,7 +133,7 @@ export default function ServiceHealth() {
       )}
 
       {visible.length === 0 ? (
-        <Box padding={3} border="dashed">
+        <Box padding={3} borderStyle="dashed" borderColor="weak" borderRadius="default">
           <Text color="success">All services in {env} are healthy.</Text>
         </Box>
       ) : (
@@ -150,6 +151,7 @@ export default function ServiceHealth() {
               options={{ colorMode: 'background', graphMode: 'area' }}
               actions={
                 <Button
+                  variant="secondary"
                   size="sm"
                   fill="text"
                   icon={open.includes(service) ? 'angle-up' : 'search-plus'}
@@ -194,16 +196,17 @@ function ServiceDetail({ service, env, health, errorRate, onClose }: ServiceDeta
   const slowest = latency.series.slice().sort((a, b) => (b.last ?? 0) - (a.last ?? 0))[0];
 
   return (
-    <Box padding={2} border="solid">
+    <Box padding={2} borderStyle="solid" borderColor="weak" borderRadius="default">
       <Stack direction="column" gap={2}>
         <Stack alignItems="center" justifyContent="space-between" wrap>
           <Stack alignItems="center" gap={1}>
-            <Text variant="h4">{service}</Text>
+            <Text element="h4" variant="h4">{service}</Text>
             <Badge color={HEALTH_BADGE[health]} text={health} />
             {errorRate !== null && <Text color="secondary">{errorRate.toFixed(1)}% errors</Text>}
           </Stack>
           <Stack alignItems="center" gap={1}>
             <RadioButtonGroup
+              size="sm"
               value={tab}
               options={[
                 { label: 'Latency', value: 'latency', icon: 'clock-nine' },
@@ -212,7 +215,7 @@ function ServiceDetail({ service, env, health, errorRate, onClose }: ServiceDeta
               ]}
               onChange={setTab}
             />
-            <Button icon="times" fill="text" tooltip="Close drilldown" onClick={onClose} />
+            <Button variant="secondary" size="sm" icon="times" fill="text" tooltip="Close drilldown" onClick={onClose} />
           </Stack>
         </Stack>
 
@@ -314,13 +317,13 @@ function InstanceDetail({ service, instance, onClose }: { service: string; insta
   const query = { scenarioId: 'random_walk', seriesCount: 4, alias: '__house_locations', instance, min: 0, startValue: 50 };
 
   return (
-    <Box padding={1.5} border="dashed" background="secondary">
+    <Box padding={1.5} borderStyle="dashed" borderColor="weak" borderRadius="default" backgroundColor="secondary">
       <Stack direction="column" gap={1}>
         <Stack alignItems="center" justifyContent="space-between">
-          <Text variant="h5">{instance} ({service})</Text>
+          <Text element="h5" variant="h5">{instance} ({service})</Text>
           <Stack alignItems="center" gap={1}>
             <Switch label="Show table" value={showRaw} onChange={setShowRaw} />
-            <Button icon="times" fill="text" size="sm" onClick={onClose} />
+            <Button variant="secondary" icon="times" fill="text" size="sm" onClick={onClose} />
           </Stack>
         </Stack>
         <Grid columns={showRaw ? 2 : 1} rowHeight={220}>

@@ -305,7 +305,7 @@ jobs:
             // that implicitly: an unresolvable ref fails this step outright.
             if (
               context.eventName === 'workflow_dispatch' &&
-              context.payload.inputs.pr === '' &&
+              !context.payload.inputs.pr &&
               context.payload.inputs.mode === 'beta'
             ) {
               const ref = context.payload.inputs.ref || 'main';

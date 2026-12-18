@@ -598,3 +598,130 @@ describe('TimeRangeContextProvider', () => {
     });
   });
 });
+
+describe('nested TimeRangeContextProvider', () => {
+  function ShowZone({ name }: { name: string }) {
+    const { from, to, timeZone, parent } = useTimeRange();
+
+    return (
+      <span data-testid={name}>
+        {`${from} to ${to} in ${timeZone}, parent ${parent ? `${parent.from} to ${parent.to}` : 'none'}`}
+      </span>
+    );
+  }
+
+  function renderNested(
+    inner: Partial<TimeRangeContextProviderProps> = {},
+    cache = new MemoryCache(),
+  ) {
+    return render(
+      <CacheProvider cache={cache}>
+        <TimeRangeContextProvider timeZone="utc">
+          <ShowZone name="outer" />
+          <TimeRangeContextProvider initFrom="now-2d" {...inner}>
+            <ShowZone name="inner" />
+          </TimeRangeContextProvider>
+        </TimeRangeContextProvider>
+      </CacheProvider>,
+    );
+  }
+
+  const text = (name: string) => screen.getByTestId(name).textContent;
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('evaluates its range in the time zone of the provider above', () => {
+    renderNested();
+
+    expect(text('inner')).toContain('in utc');
+  });
+
+  it('keeps a time zone of its own', () => {
+    renderNested({ timeZone: 'Europe/Stockholm' });
+
+    expect(text('inner')).toContain('in Europe/Stockholm');
+  });
+
+  it('starts on its own initFrom without a cacheKey, not the outer cached range', () => {
+    renderNested();
+
+    expect(text('inner')).toContain('now-2d to now');
+    expect(text('outer')).toContain('now-6h to now');
+  });
+
+  it('remembers its range under a cacheKey of its own', () => {
+    const cache = new MemoryCache();
+    cache.set('nested', {
+      from: 'now-7d',
+      to: 'now',
+      value: null,
+      refreshCounter: 0,
+      timeZone: 'other',
+    });
+
+    renderNested({ cacheKey: 'nested' }, cache);
+
+    expect(text('inner')).toContain('now-7d to now');
+  });
+
+  it('carries the state of the provider above as its parent', () => {
+    renderNested();
+
+    expect(text('inner')).toContain('parent now-6h to now');
+    expect(text('outer')).toContain('parent none');
+  });
+
+  it('chains parents through every level', () => {
+    function ShowGrandparent() {
+      const { parent } = useTimeRange();
+      const grandparent = parent?.parent;
+
+      return (
+        <span data-testid="grandparent">
+          {grandparent ? `${grandparent.from} to ${grandparent.to}` : 'none'}
+        </span>
+      );
+    }
+
+    render(
+      <TimeRangeContextProvider initFrom="now-6h">
+        <TimeRangeContextProvider initFrom="now-2d">
+          <TimeRangeContextProvider initFrom="now-7d">
+            <ShowGrandparent />
+          </TimeRangeContextProvider>
+        </TimeRangeContextProvider>
+      </TimeRangeContextProvider>,
+    );
+
+    expect(text('grandparent')).toBe('now-6h to now');
+  });
+
+  it('keeps its evaluated range when the range above changes', () => {
+    vi.useFakeTimers();
+
+    try {
+      render(
+        <CacheProvider cache={new MemoryCache()}>
+          <TimeRangeContextProvider>
+            <ShowTimeRange />
+            <TimeRangeContextProvider initFrom="now-2d">
+              <ShowTimeRange name="inner" />
+            </TimeRangeContextProvider>
+          </TimeRangeContextProvider>
+        </CacheProvider>,
+      );
+      const before = readState('inner').evaluated;
+
+      // A re-evaluated "now" would move once time has passed
+      vi.advanceTimersByTime(60_000);
+      selectLast1h();
+
+      expect(readState().raw).toBe('now-1h to now');
+      expect(readState('inner').evaluated).toBe(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

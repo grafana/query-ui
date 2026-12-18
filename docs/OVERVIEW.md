@@ -76,10 +76,13 @@ The context value has:
 | `onChangeTimeRange` | Sets a new range.                                          |
 | `onChangeTimeZone`  | Sets a new time zone and evaluates the range in it.        |
 | `onRefresh`         | Evaluates the relative range again, which re-runs queries. |
+| `parent`            | The state of the provider above, or unset on the top one.  |
 
 With a `UrlStateProvider` above, the range syncs to the `from` and `to` query parameters and the time zone to `timezone`. A time zone in the URL wins over the `timeZone` prop. Nested providers sync to numbered keys (`from2`, `to2`, `timezone2`), so an inner range never overwrites the outer one. A `cacheKey` prop remembers the range across an unmount.
 
 `TimeRangeRefresh` syncs its auto-refresh interval to the `refresh` query parameter. It offers the Scenes intervals (`5s` to `1d`) minus those below the instance's `min_refresh_interval`; pass `intervals` or `minRefreshInterval` to override. A `refresh` value that isn't offered rounds down to the closest one that is.
+
+A nested provider evaluates its range in the outer provider's time zone unless its own URL key or `timeZone` prop sets one. It caches only under a `cacheKey` of its own, since the default `root` key belongs to the top provider. Its state's `parent` field holds the outer provider's state, which is how `TimeNavigatorPanel` sets the range it selects.
 
 ### Variables
 

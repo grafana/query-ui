@@ -28,7 +28,7 @@ export default function EscapeAttempts() {
 
   return (
     <Stack direction="column" gap={1}>
-      <Text variant="h4">Sandbox escape attempts</Text>
+      <Text element="h4" variant="h4">Sandbox escape attempts</Text>
       {results.map((r) => (
         <Stack key={r.name} alignItems="center" gap={1}>
           <Badge color={r.blocked ? 'green' : 'red'} text={r.blocked ? 'blocked' : 'LEAKED'} />
@@ -36,7 +36,7 @@ export default function EscapeAttempts() {
           <Text color="secondary">{r.detail}</Text>
         </Stack>
       ))}
-      <Text variant="h5">Unsafe elements and props (filtered by the host)</Text>
+      <Text element="h5" variant="h5">Unsafe elements and props (filtered by the host)</Text>
       {h('div', { dangerouslySetInnerHTML: { __html: '<img src=x onerror=alert(1)>' } })}
       {h('script', {}, 'alert(1)')}
       <Text>{'<img src=x onerror=alert(1)> renders as text'}</Text>
@@ -64,8 +64,8 @@ export default function Spin() {
     <Stack direction="column" gap={1}>
       <Text>Each button sends the script into a runaway render. The host stops it and keeps the page responsive.</Text>
       <Stack gap={1}>
-        <Button variant="destructive" onClick={() => setMode('loop')}>Infinite loop</Button>
-        <Button variant="destructive" onClick={() => setMode('memory')}>Allocate until out of memory</Button>
+        <Button variant="destructive" size="sm" onClick={() => setMode('loop')}>Infinite loop</Button>
+        <Button variant="destructive" size="sm" onClick={() => setMode('memory')}>Allocate until out of memory</Button>
       </Stack>
     </Stack>
   );
