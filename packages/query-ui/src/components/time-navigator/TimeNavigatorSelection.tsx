@@ -14,7 +14,13 @@ import {
 } from '@grafana/data';
 import { Icon, useStyles2 } from '@grafana/ui';
 
-import { clamp, overlaps, type PlotArea, timeToX } from './timeNavigatorModel';
+import {
+  clamp,
+  overlaps,
+  type PlotArea,
+  type SelectionColor,
+  timeToX,
+} from './timeNavigatorModel';
 import { useSelectionGestures } from './useSelectionGestures';
 
 /** Half the width the drag label is assumed to take, to keep it inside the plot. */
@@ -25,7 +31,7 @@ export interface TimeNavigatorSelectionProps {
   area: PlotArea;
   view: AbsoluteTimeRange;
   selection: AbsoluteTimeRange;
-  selectionColor?: string;
+  selectionColor?: SelectionColor;
   timeZone: string;
   onChange: (range: AbsoluteTimeRange) => void;
   onShowSelection: () => void;
@@ -264,7 +270,10 @@ function formatSelection(
 const handleWidth = 4;
 const handleHeight = 20;
 
-const getStyles = (theme: GrafanaTheme2, selectionColor = 'light-blue') => {
+const getStyles = (
+  theme: GrafanaTheme2,
+  selectionColor: SelectionColor = 'light-blue',
+) => {
   const color = theme.visualization.getColorByName(selectionColor);
 
   return {

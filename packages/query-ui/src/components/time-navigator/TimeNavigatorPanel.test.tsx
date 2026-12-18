@@ -17,6 +17,7 @@ import { getPluginImportUtils } from '@grafana/runtime';
 import { CacheProvider } from '../../caching/CacheContext';
 import { useTimeRange } from '../../hooks/useTimeRange';
 import { TimeRangeContextProvider } from '../../time/TimeRangeContext';
+import type { SelectionColor } from './timeNavigatorModel';
 import { TimeNavigatorPanel } from './TimeNavigatorPanel';
 
 const hour = 60 * 60 * 1000;
@@ -70,8 +71,8 @@ vi.mock('@grafana/ui', () => ({
   TimePickerTooltip: () => null,
   Tooltip: ({ children }: { children: ReactNode }) => children,
   useStyles2: (
-    getStyles: (theme: GrafanaTheme2, color?: string) => unknown,
-    color?: string,
+    getStyles: (theme: GrafanaTheme2, color?: SelectionColor) => unknown,
+    color?: SelectionColor,
   ) => getStyles(createTheme(), color),
 }));
 
@@ -148,7 +149,7 @@ function OuterRange() {
   return <span data-testid="outer">{`${from} to ${to}`}</span>;
 }
 
-function renderNavigator(selectionColor?: string) {
+function renderNavigator(selectionColor?: SelectionColor) {
   return render(
     <CacheProvider>
       <TimeRangeContextProvider initFrom="now-6h" initTo="now" timeZone="utc">
@@ -204,11 +205,11 @@ describe('TimeNavigatorPanel', () => {
     );
   });
 
-  it('should apply selectionColor to the handle', () => {
-    renderNavigator('rgb(255, 102, 0)');
+  it('should use the theme text color when requested', () => {
+    renderNavigator('text');
     expect(screen.getByRole('slider', { name: 'Selection start' })).toHaveStyle(
       {
-        backgroundColor: 'rgb(255, 102, 0)',
+        backgroundColor: createTheme().visualization.getColorByName('text'),
       },
     );
   });

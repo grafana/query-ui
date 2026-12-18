@@ -18,6 +18,7 @@ import { TimeNavigatorGraph } from './TimeNavigatorGraph';
 import {
   frameSelection,
   isPan,
+  type SelectionColor,
   shiftRange,
   toAbsoluteRange,
   toTimeRange,
@@ -40,12 +41,8 @@ export interface TimeNavigatorPanelProps {
    * panel's drag-select.
    */
   vizConfig?: VizConfig;
-  /**
-   * Color of the selection handles, edges and fill. Defaults to the theme's
-   * light-blue. Use a Grafana palette name, hex, or comma-separated
-   * rgb(), rgba(), hsl() or hsla(). The fill sets its own opacity.
-   */
-  selectionColor?: string;
+  /** Defaults to `light-blue`. Use `text` for the theme's text color. */
+  selectionColor?: SelectionColor;
   /** Height of the graph, in pixels. Defaults to 100. */
   height?: number;
   /** Panel title, shown at the start of the header. */
@@ -75,7 +72,7 @@ export interface TimeNavigatorPanelProps {
  *   const deploys = useAnnotationQuery({ query: deploysQuery });
  *   const panelData = useApplyAnnotations(data, deploys.data);
  *
- *   return <TimeNavigatorPanel title="Requests" data={panelData} selectionColor="light-orange" />;
+ *   return <TimeNavigatorPanel title="Requests" data={panelData} selectionColor="text" />;
  * }
  * ```
  *

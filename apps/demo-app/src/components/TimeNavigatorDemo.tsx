@@ -3,6 +3,7 @@ import {
   DataSourceVariable,
   GridPanelLayout,
   TimeNavigatorPanel,
+  type TimeNavigatorPanelProps,
   TimeNavigatorToggleButton,
   TimeRangeContextPicker,
   TimeRangeContextProvider,
@@ -16,7 +17,7 @@ import {
   VizConfigBuilder,
   VizPanel,
 } from '@grafana/query-ui';
-import { ColorPicker, InlineField, Stack, Text } from '@grafana/ui';
+import { InlineField, RadioButtonGroup, Stack, Text } from '@grafana/ui';
 import React, { useMemo, useState } from 'react';
 
 import { PageWrapper } from './PageWrapper';
@@ -86,6 +87,8 @@ export function TimeNavigatorDemo() {
   );
 }
 
+type SelectionColor = NonNullable<TimeNavigatorPanelProps['selectionColor']>;
+
 interface RequestsNavigatorProps {
   /** The testdata `raw_frame` content of the requests graph. */
   rawFrameContent: string;
@@ -99,7 +102,7 @@ interface RequestsNavigatorProps {
  * the range selected in it.
  */
 function RequestsNavigator({ rawFrameContent, incidents }: RequestsNavigatorProps) {
-  const [selectionColor, setSelectionColor] = useState<string>();
+  const [selectionColor, setSelectionColor] = useState<SelectionColor>('light-blue');
   const [ds, loading] = useInterpolator('${ds}');
   const { data } = useDataQuery({
     enabled: !loading,
@@ -121,11 +124,14 @@ function RequestsNavigator({ rawFrameContent, incidents }: RequestsNavigatorProp
 
   return (
     <>
-      <InlineField label="Selection color" style={{ alignItems: 'center' }}>
-        <ColorPicker
-          color={selectionColor ?? 'light-blue'}
-          enableNamedColors
-          onChange={(color) => setSelectionColor(color === 'light-blue' ? undefined : color)}
+      <InlineField label="Selection color">
+        <RadioButtonGroup<SelectionColor>
+          options={[
+            { label: 'Light blue', value: 'light-blue' },
+            { label: 'Text', value: 'text' },
+          ]}
+          value={selectionColor}
+          onChange={setSelectionColor}
         />
       </InlineField>
       <TimeNavigatorPanel title="Requests" data={panelData} selectionColor={selectionColor} />
