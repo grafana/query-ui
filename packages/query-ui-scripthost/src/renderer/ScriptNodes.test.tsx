@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useDataQuery } from '@grafana/query-ui';
+import type * as GrafanaUI from '@grafana/ui';
+import { Badge, Box, Button, RadioButtonGroup, Stack } from '@grafana/ui';
 
 import type { ScriptNode } from '../sandbox/api';
 import {
@@ -20,6 +22,27 @@ vi.mock('@grafana/query-ui', async (importOriginal) => ({
   ),
   useDataQuery: vi.fn(() => ({ data: undefined })),
 }));
+
+// Wrap the components whose props the tests check, so a test can read the
+// props the host passed.
+vi.mock('@grafana/ui', async (importOriginal) => {
+  const ui = await importOriginal<typeof GrafanaUI>();
+  const spy = <P extends object>(Component: ComponentType<P>) =>
+    vi.fn((props: P) => <Component {...props} />);
+  return {
+    ...ui,
+    Badge: spy(ui.Badge),
+    Box: spy(ui.Box),
+    Button: spy(ui.Button),
+    RadioButtonGroup: spy(ui.RadioButtonGroup),
+    Stack: spy(ui.Stack),
+  };
+});
+
+function lastProps(component: unknown) {
+  return vi.mocked(component as (props: object) => ReactNode).mock
+    .lastCall?.[0];
+}
 
 function renderNodes(
   nodes: ScriptNode[],
@@ -185,5 +208,59 @@ describe('ScriptNodes', () => {
     expect(vi.mocked(useDataQuery)).toHaveBeenLastCalledWith(
       expect.objectContaining({ enabled: false, queries: [] }),
     );
+  });
+
+  describe('@grafana/ui props', () => {
+    it('passes Box props under their @grafana/ui names', () => {
+      renderNodes([
+        el('Box', {
+          backgroundColor: 'secondary',
+          borderStyle: 'dashed',
+          borderColor: 'weak',
+          borderRadius: 'default',
+        }),
+      ]);
+
+      expect(lastProps(Box)).toMatchObject({
+        backgroundColor: 'secondary',
+        borderStyle: 'dashed',
+        borderColor: 'weak',
+        borderRadius: 'default',
+      });
+    });
+
+    it('passes Stack grow as flex-grow', () => {
+      renderNodes([el('Stack', { grow: 1, wrap: true })]);
+
+      expect(lastProps(Stack)).toMatchObject({ grow: 1, wrap: true });
+      expect(lastProps(Stack)).not.toHaveProperty('flex', 1);
+    });
+
+    it('renders Text as a span unless the script sets its element', () => {
+      renderNodes([
+        el('Text', { variant: 'h3' }, ['Styled only']),
+        el('Text', { variant: 'h3', element: 'h3' }, ['Heading']),
+      ]);
+
+      expect(screen.queryByRole('heading', { name: 'Styled only' })).toBeNull();
+      expect(
+        screen.getByRole('heading', { level: 3, name: 'Heading' }),
+      ).toBeInTheDocument();
+    });
+
+    it('leaves defaults to @grafana/ui', () => {
+      renderNodes([
+        el('Button', {}, ['Go']),
+        el('RadioButtonGroup', { options: [] }),
+        el('Badge', { text: 'ok' }),
+      ]);
+
+      expect(lastProps(Button)).toMatchObject({
+        variant: undefined,
+        size: undefined,
+      });
+      expect(lastProps(RadioButtonGroup)).toMatchObject({ size: undefined });
+      expect(lastProps(Badge)).toMatchObject({ color: undefined });
+    });
   });
 });
