@@ -14,7 +14,8 @@ export interface LazyLoaderProps {
   /**
    * How far outside the viewport the element can be and still count as "in
    * view". Accepts any CSS margin value. Loading starts before the user
-   * scrolls to the element.
+   * scrolls to the element. The margin also applies inside scrolling
+   * ancestors, in browsers that support `IntersectionObserver` `scrollMargin`.
    * @default '100px'
    */
   rootMargin?: string;
@@ -68,7 +69,10 @@ export function LazyLoader({
         }
         onInViewChangeRef.current?.(entry.isIntersecting);
       },
-      { rootMargin },
+      // rootMargin only grows the viewport. Inside a scrolling ancestor, such
+      // as a GridPanelLayout with fillHeight, the ancestor clips the target
+      // without that margin unless scrollMargin repeats it.
+      { rootMargin, scrollMargin: rootMargin },
     );
 
     observer.observe(element);

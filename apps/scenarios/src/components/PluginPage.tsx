@@ -1,4 +1,4 @@
-import { css } from '@emotion/css';
+import { css, cx } from '@emotion/css';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { GrafanaTheme2 } from '@grafana/data';
@@ -15,6 +15,12 @@ export interface PluginPageProps {
   description?: string;
   actions?: ReactNode;
   children: ReactNode;
+  /**
+   * Fix the page to the viewport height, so the content area has a definite
+   * height for children to fill. The content area scrolls instead of the
+   * document.
+   */
+  fillViewport?: boolean;
 }
 
 /**
@@ -30,11 +36,12 @@ export function PluginPage({
   description,
   actions,
   children,
+  fillViewport = false,
 }: PluginPageProps) {
   const styles = useStyles2(getStyles);
 
   return (
-    <div className={styles.page}>
+    <div className={cx(styles.page, fillViewport && styles.pageFillViewport)}>
       <header className={styles.header}>
         {breadcrumbs && breadcrumbs.length > 0 && (
           <nav aria-label="Breadcrumb" className={styles.breadcrumbs}>
@@ -60,7 +67,14 @@ export function PluginPage({
           {actions && <div className={styles.actions}>{actions}</div>}
         </div>
       </header>
-      <main className={styles.content}>{children}</main>
+      <main
+        className={cx(
+          styles.content,
+          fillViewport && styles.contentFillViewport,
+        )}
+      >
+        {children}
+      </main>
     </div>
   );
 }
@@ -71,6 +85,9 @@ const getStyles = (theme: GrafanaTheme2) => ({
     flexDirection: 'column',
     minHeight: '100vh',
     backgroundColor: theme.colors.background.page,
+  }),
+  pageFillViewport: css({
+    height: '100vh',
   }),
   header: css({
     padding: theme.spacing(2, 3),
@@ -111,5 +128,12 @@ const getStyles = (theme: GrafanaTheme2) => ({
   content: css({
     flex: 1,
     padding: theme.spacing(3),
+  }),
+  contentFillViewport: css({
+    display: 'flex',
+    flexDirection: 'column',
+    gap: theme.spacing(2),
+    minHeight: 0,
+    overflow: 'auto',
   }),
 });

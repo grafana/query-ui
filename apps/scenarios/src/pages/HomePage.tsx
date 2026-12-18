@@ -11,6 +11,7 @@ interface Scenario {
 const scenarios: Scenario[] = [
   { path: '/panel-grid-layout-demo', label: 'Panel grid layout demo' },
   { path: '/lazy-grid-demo', label: 'Lazy grid demo' },
+  { path: '/fill-height-grid-demo', label: 'Fill-height grid demo' },
   { path: '/single-panel-demo', label: 'Single panel demo' },
   { path: '/adhoc-filters-demo', label: 'Adhoc filters demo' },
   { path: '/slow-query-demo', label: 'Slow query demo' },

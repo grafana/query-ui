@@ -4,7 +4,7 @@ import { PluginPage, type PluginPageProps } from './PluginPage';
 
 interface ScenarioPageProps extends Pick<
   PluginPageProps,
-  'title' | 'description' | 'children'
+  'title' | 'description' | 'children' | 'fillViewport'
 > {
   showTimeControls?: boolean;
 }
@@ -14,11 +14,13 @@ export function ScenarioPage({
   description,
   children,
   showTimeControls = true,
+  fillViewport,
 }: ScenarioPageProps) {
   return (
     <PluginPage
       title={title}
       description={description}
+      fillViewport={fillViewport}
       breadcrumbs={[{ text: 'Scenarios', url: '/' }, { text: title }]}
       actions={
         showTimeControls ? (

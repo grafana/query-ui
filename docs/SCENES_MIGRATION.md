@@ -27,7 +27,7 @@ Scene objects become React components, contexts, and hooks. State lives in React
 | `VizPanel` `menu` (`VizPanelMenu`)        | `<VizPanel>` with `menu={<Menu>…</Menu>}` or `menu={() => <Menu>…</Menu>}`            |
 | `VizPanel.state.titleItems`               | `<VizPanel titleItems={<><Badge /><ExploreButton /></>}>` takes JSX beside the title. |
 | `VizPanel` query errors                   | `<VizPanel data={data}>` shows query errors in the header tooltip automatically.      |
-| `SceneFlexLayout`, `SceneCSSGridLayout`   | `<GridPanelLayout>`                                                                   |
+| `SceneFlexLayout`, `SceneCSSGridLayout`   | `<GridPanelLayout>`, see [Layout](#layout)                                            |
 | `sceneGraph.interpolate()`                | `useInterpolator()`                                                                   |
 | `sceneGraph.getTimeRange()`               | `useTimeRange()`                                                                      |
 | `SceneApp` + `SceneAppPage`               | react-router `<Routes>` + `PluginPage` from `@grafana/runtime`                        |
@@ -99,6 +99,31 @@ function RequestsStat() {
 ```
 
 `useDataQuery` doesn't interpolate queries, so run every string with a variable through `useInterpolator` and hold the query with `enabled` until it stops loading. To share one result between panels, as a shared `$data` does in Scenes, call the hook in a parent and pass `data` down.
+
+## Layout
+
+`SceneCSSGridLayout` becomes `GridPanelLayout`. Instead of CSS grid strings, describe the grid with sizing props:
+
+```tsx
+// Scenes
+new SceneCSSGridLayout({
+  templateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+  autoRows: '240px',
+  rowGap: 2,
+  columnGap: 2,
+  isLazy: true,
+  children: panels,
+});
+
+// query-ui
+<GridPanelLayout minColumnWidth={300} rowHeight={240} gap={2} isLazy>
+  {panels}
+</GridPanelLayout>;
+```
+
+`minColumnWidth` fits as many columns as the width allows. For a fixed count, use `columns={3}`. To make a panel span cells, wrap it in `<GridPanelLayoutItem colSpan={2}>` or give it a `rowSpan`. Below the `md` breakpoint the grid becomes a single column. The Scenes options (`templateColumns`, `autoRows`, `rowGap`, `columnGap` and `md`) still work as props, and each one overrides the sizing props it overlaps.
+
+To size panels to the screen or a container instead of a fixed row height, add `fillHeight`. The rows share the grid's height and never shrink below `rowHeight`. When they don't fit, the grid scrolls. The grid takes its parent's height, so the parent needs a definite height, such as a fixed height or a stretched flex item. Without one, the rows stay at `rowHeight`.
 
 ## Variables and controls
 
