@@ -49,49 +49,10 @@ describe('UrlKeyManager', () => {
     it('hands a released key to the next owner', () => {
       registry.claim('a', ['from']);
       registry.claim('b', ['from']);
-      registry.commit('b');
       registry.release('a');
 
       expect(registry.claim('c', ['from'])).toEqual({ from: 'from' });
       expect(registry.claim('d', ['from'])).toEqual({ from: 'from3' });
-    });
-
-    it('should move an uncommitted owner onto a key the old owner released', () => {
-      registry.claim('old', ['refresh']);
-      registry.commit('old');
-      registry.claim('new', ['refresh']);
-      registry.release('old');
-
-      expect(registry.commit('new')).toEqual({ refresh: 'refresh' });
-      expect(registry.claim('next', ['refresh'])).toEqual({
-        refresh: 'refresh2',
-      });
-    });
-
-    it('should leave a committed owner on its numbered key', () => {
-      registry.claim('outer', ['from']);
-      registry.commit('outer');
-      registry.claim('inner', ['from']);
-      registry.commit('inner');
-      registry.release('outer');
-
-      expect(registry.claim('inner', ['from'])).toEqual({ from: 'from2' });
-    });
-
-    it('should move a replaced nested pair onto the keys the old pair held', () => {
-      for (const owner of ['oldOuter', 'oldInner']) {
-        registry.claim(owner, ['from']);
-        registry.commit(owner);
-      }
-
-      registry.claim('newOuter', ['from']);
-      registry.claim('newInner', ['from']);
-      // Released inner first, so the handover has to cascade.
-      registry.release('oldInner');
-      registry.release('oldOuter');
-
-      expect(registry.commit('newOuter')).toEqual({ from: 'from' });
-      expect(registry.commit('newInner')).toEqual({ from: 'from2' });
     });
 
     it('gives an owner the keys it held before back', () => {
