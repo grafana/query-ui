@@ -270,14 +270,16 @@ describe('url sync', () => {
     expect(readSearch()).toBe('?var-filters=env|=|prod&f=service|=|checkout');
   });
 
-  it('gives a nested provider a numbered key', () => {
+  it('keeps a nested provider under a namespace to its own key', () => {
     render(
-      <MemoryRouter initialEntries={['/?var-filters2=env|=|prod']}>
+      <MemoryRouter initialEntries={['/?inner-var-filters=env|=|prod']}>
         <UrlStateProvider>
           <AdhocFiltersProvider>
-            <AdhocFiltersProvider>
-              <FiltersProbe />
-            </AdhocFiltersProvider>
+            <UrlStateProvider namespace="inner">
+              <AdhocFiltersProvider>
+                <FiltersProbe />
+              </AdhocFiltersProvider>
+            </UrlStateProvider>
           </AdhocFiltersProvider>
           <LocationProbe />
         </UrlStateProvider>
@@ -289,7 +291,7 @@ describe('url sync', () => {
     fireEvent.click(screen.getByRole('button', { name: 'add' }));
 
     expect(readSearch()).toBe(
-      '?var-filters2=env|=|prod&var-filters2=service|=|checkout',
+      '?inner-var-filters=env|=|prod&inner-var-filters=service|=|checkout',
     );
   });
 

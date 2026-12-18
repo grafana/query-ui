@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
-import { UrlKeyManager } from './UrlKeyMapper';
 import {
   UrlStateProvider,
   type UrlValues,
@@ -24,10 +23,11 @@ const keys = ['query', 'page'] as const;
 interface SyncedOptions {
   /** The query string the consumer mounts on. */
   entry?: string;
-  /** A registry to hand the provider, instead of the one it makes itself. */
-  registry?: UrlKeyManager;
-  /** Claims the same keys above the consumer, so it takes numbered ones. */
-  nested?: boolean;
+  /**
+   * Syncs the same keys above the consumer, and mounts the consumer under a
+   * nested provider with this namespace. An empty string nests it without one.
+   */
+  nested?: string;
   /** Mounts the tree twice over, the way StrictMode does in development. */
   strict?: boolean;
 }
@@ -37,12 +37,7 @@ interface SyncedOptions {
  * test does with it: read the values it was given, write through it, and move
  * around the way the rest of the app would.
  */
-function renderSynced({
-  entry = '/',
-  registry,
-  nested,
-  strict,
-}: SyncedOptions = {}) {
+function renderSynced({ entry = '/', nested, strict }: SyncedOptions = {}) {
   const { result } = renderHook(
     () => ({
       sync: useUrlState<Filters>(keys),
@@ -53,8 +48,16 @@ function renderSynced({
       reactStrictMode: strict,
       wrapper: ({ children }: { children: ReactNode }) => (
         <MemoryRouter initialEntries={[entry]}>
-          <UrlStateProvider registry={registry}>
-            {nested ? <OuterConsumer>{children}</OuterConsumer> : children}
+          <UrlStateProvider>
+            {nested === undefined ? (
+              children
+            ) : (
+              <OuterConsumer>
+                <UrlStateProvider namespace={nested}>
+                  {children}
+                </UrlStateProvider>
+              </OuterConsumer>
+            )}
           </UrlStateProvider>
         </MemoryRouter>
       ),
@@ -154,7 +157,7 @@ function renderCounted(entry: string) {
   };
 }
 
-/** A consumer above the one under test, holding the unnumbered keys. */
+/** A consumer above the one under test, syncing the same keys. */
 function OuterConsumer({ children }: { children: ReactNode }) {
   useUrlState<Filters>(keys);
 
@@ -224,10 +227,20 @@ describe('useUrlState', () => {
       expect(synced.search()).toBe('');
     });
 
-    it('gives a nested consumer numbered keys', () => {
+    it('shares a key between two consumers without a namespace', () => {
+      const synced = renderSynced({ entry: '/?query=outer', nested: '' });
+
+      expect(synced.state()).toEqual({ query: 'outer' });
+
+      synced.update({ query: 'mem' });
+
+      expect(synced.search()).toBe('?query=mem');
+    });
+
+    it('keeps a consumer under a namespaced provider to its own keys', () => {
       const synced = renderSynced({
-        entry: '/?query=outer&query2=inner',
-        nested: true,
+        entry: '/?query=outer&inner-query=inner',
+        nested: 'inner',
       });
 
       expect(synced.state()).toEqual({ query: 'inner' });
@@ -235,17 +248,13 @@ describe('useUrlState', () => {
       synced.update({ query: 'mem' });
 
       expect(synced.state()).toEqual({ query: 'mem' });
-      expect(synced.search()).toBe('?query=outer&query2=mem');
+      expect(synced.search()).toBe('?query=outer&inner-query=mem');
     });
 
-    it('keeps the numbered keys across a StrictMode remount', () => {
-      // The remount releases both consumers and claims again child before
-      // parent, the reverse of the order the keys went out in. Without the
-      // re-claim by name, the two swap keys on the next render and the nested
-      // consumer starts reading `query` out from under its parent.
+    it('keeps the namespaced keys across a StrictMode remount', () => {
       const synced = renderSynced({
-        entry: '/?query=outer&query2=inner',
-        nested: true,
+        entry: '/?query=outer&inner-query=inner',
+        nested: 'inner',
         strict: true,
       });
 
@@ -254,7 +263,7 @@ describe('useUrlState', () => {
       synced.update({ query: 'mem' });
 
       expect(synced.state()).toEqual({ query: 'mem' });
-      expect(synced.search()).toBe('?query=outer&query2=mem');
+      expect(synced.search()).toBe('?query=outer&inner-query=mem');
     });
 
     it('leaves a consumer alone when the location change misses its keys', () => {
@@ -281,19 +290,6 @@ describe('useUrlState', () => {
       expect(counted.renders[1]).toEqual({ query: 'mem', page: '2' });
       expect(counted.renders[1]).not.toBe(counted.renders[0]);
     });
-
-    it('takes a registry from the provider', () => {
-      const registry = new UrlKeyManager();
-
-      renderSynced({ registry });
-
-      // The consumer's keys came out of the registry passed in, so the next
-      // owner to ask for them is given numbered ones.
-      expect(registry.claim('other', keys)).toEqual({
-        query: 'query2',
-        page: 'page2',
-      });
-    });
   });
 
   describe('under a provider with a namespace', () => {
@@ -315,7 +311,7 @@ describe('useUrlState', () => {
       expect(screen.getByText('up')).toBeInTheDocument();
     });
 
-    it('should write a namespaced key and leave the time range keys alone', () => {
+    it('should namespace every key, the time range keys included', () => {
       const { result } = renderHook(
         () => ({
           sync: useUrlState<{ metric?: string; from?: string }>([
@@ -337,7 +333,25 @@ describe('useUrlState', () => {
         result.current.sync[1]({ metric: 'up', from: 'now-1h' });
       });
 
-      expect(result.current.location.search).toBe('?gmd-metric=up&from=now-1h');
+      expect(result.current.location.search).toBe(
+        '?gmd-metric=up&gmd-from=now-1h',
+      );
+    });
+
+    it('should stack the namespaces of nested providers, outermost first', () => {
+      render(
+        <MemoryRouter
+          initialEntries={['/?gmd-panel-metric=up&gmd-metric=host']}
+        >
+          <UrlStateProvider namespace="gmd">
+            <UrlStateProvider namespace="panel">
+              <MetricProbe />
+            </UrlStateProvider>
+          </UrlStateProvider>
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByText('up')).toBeInTheDocument();
     });
   });
 

@@ -78,7 +78,7 @@ The context value has:
 | `onRefresh`         | Evaluates the relative range again, which re-runs queries. |
 | `parent`            | The state of the provider above, or unset on the top one.  |
 
-With a `UrlStateProvider` above, the range syncs to the `from` and `to` query parameters and the time zone to `timezone`. A time zone in the URL wins over the `timeZone` prop. Nested providers sync to numbered keys (`from2`, `to2`, `timezone2`), so an inner range never overwrites the outer one. A `cacheKey` prop remembers the range across an unmount.
+With a `UrlStateProvider` above, the range syncs to the `from` and `to` query parameters and the time zone to `timezone`. A time zone in the URL wins over the `timeZone` prop. A nested provider syncs to the same keys, so wrap it in `<UrlStateProvider namespace="inner">` to give it keys of its own (`inner-from`, `inner-to`, `inner-timezone`). A `cacheKey` prop remembers the range across an unmount.
 
 A nested provider evaluates its range in the outer provider's time zone unless its own URL key or `timeZone` prop sets one. It caches only under a `cacheKey` of its own, since the default `root` key belongs to the top provider. Its state's `parent` field holds the outer provider's state, which is how `TimeNavigatorPanel` sets the range it selects.
 

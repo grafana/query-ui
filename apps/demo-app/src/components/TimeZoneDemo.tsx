@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { dateTimeFormat } from '@grafana/data';
-import { TimeRangeContextProvider, useDataQuery, useTimeRange, VizPanel } from '@grafana/query-ui';
+import { TimeRangeContextProvider, UrlStateProvider, useDataQuery, useTimeRange, VizPanel } from '@grafana/query-ui';
 import { Checkbox } from '@grafana/ui';
 
 import { PageWrapper } from './PageWrapper';
@@ -10,19 +10,21 @@ export function TimeZoneDemo() {
   const [tokyo, setTokyo] = useState(false);
 
   return (
-    <TimeRangeContextProvider
-      cacheKey="panel-time-zone"
-      initFrom="2025-01-15T00:00:00Z"
-      initTo="2025-01-15T06:00:00Z"
-      timeZone={tokyo ? 'Asia/Tokyo' : 'utc'}
-    >
-      <PageWrapper title="Panel time zone">
-        <Checkbox label="Show Tokyo time" value={tokyo} onChange={(event) => setTokyo(event.currentTarget.checked)} />
-        <div style={{ height: 400 }}>
-          <TimeZonePanel />
-        </div>
-      </PageWrapper>
-    </TimeRangeContextProvider>
+    <UrlStateProvider namespace="tz">
+      <TimeRangeContextProvider
+        cacheKey="panel-time-zone"
+        initFrom="2025-01-15T00:00:00Z"
+        initTo="2025-01-15T06:00:00Z"
+        timeZone={tokyo ? 'Asia/Tokyo' : 'utc'}
+      >
+        <PageWrapper title="Panel time zone">
+          <Checkbox label="Show Tokyo time" value={tokyo} onChange={(event) => setTokyo(event.currentTarget.checked)} />
+          <div style={{ height: 400 }}>
+            <TimeZonePanel />
+          </div>
+        </PageWrapper>
+      </TimeRangeContextProvider>
+    </UrlStateProvider>
   );
 }
 

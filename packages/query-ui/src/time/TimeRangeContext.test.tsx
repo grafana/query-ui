@@ -12,7 +12,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CacheProvider } from '../caching/CacheContext';
 import { MemoryCache } from '../caching/MemoryCache';
 import { useTimeRange } from '../hooks/useTimeRange';
-import type { UrlKeyManager } from '../url/UrlKeyMapper';
 import { UrlStateProvider } from '../url/UrlStateContext';
 import {
   TimeRangeContextProvider,
@@ -67,12 +66,11 @@ function renderWithCache(
 function renderWithUrl(
   cache: MemoryCache,
   props: Partial<TimeRangeContextProviderProps> = {},
-  registry?: UrlKeyManager,
 ) {
   return render(
     <BrowserRouter>
       <CacheProvider cache={cache}>
-        <UrlStateProvider registry={registry}>
+        <UrlStateProvider>
           <TimeRangeContextProvider {...props}>
             <ShowTimeRange />
           </TimeRangeContextProvider>
@@ -94,9 +92,11 @@ function renderScenarioWithProps(
         <UrlStateProvider>
           <TimeRangeContextProvider>
             <ShowTimeRange />
-            <TimeRangeContextProvider initFrom="now-2d" {...props}>
-              <ShowTimeRange name="inner" />
-            </TimeRangeContextProvider>
+            <UrlStateProvider namespace="inner">
+              <TimeRangeContextProvider initFrom="now-2d" {...props}>
+                <ShowTimeRange name="inner" />
+              </TimeRangeContextProvider>
+            </UrlStateProvider>
           </TimeRangeContextProvider>
           <GoTo search="?from=now-15m&to=now" />
           <GoTo search="?from=now-2d" />
@@ -396,39 +396,46 @@ describe('TimeRangeContextProvider', () => {
       expect(readState().raw).toBe('now-12h to now');
     });
 
-    it('gives a nested provider its own numbered keys', () => {
+    it('gives a provider under a namespace keys of its own', () => {
       renderScenarioWithProps();
       selectLast1h('inner');
 
-      expect(queryParams()).toEqual({ from2: 'now-1h', to2: 'now' });
+      expect(queryParams()).toEqual({
+        'inner-from': 'now-1h',
+        'inner-to': 'now',
+      });
 
       selectLast1h();
 
       expect(queryParams()).toEqual({
         from: 'now-1h',
         to: 'now',
-        from2: 'now-1h',
-        to2: 'now',
+        'inner-from': 'now-1h',
+        'inner-to': 'now',
       });
     });
 
-    it('starts a nested provider on the range its numbered keys hold', () => {
-      renderScenarioWithProps('/?from=now-3h&to=now&from2=now-15m&to2=now');
+    it('starts a namespaced provider on the range its keys hold', () => {
+      renderScenarioWithProps(
+        '/?from=now-3h&to=now&inner-from=now-15m&inner-to=now',
+      );
 
       expect(readState().raw).toBe('now-3h to now');
       expect(readState('inner').raw).toBe('now-15m to now');
     });
 
-    it('gives out the same keys under StrictMode', () => {
+    it('keeps the namespaced keys under StrictMode', () => {
       render(
         <StrictMode>
           <BrowserRouter>
             <UrlStateProvider>
               <TimeRangeContextProvider>
                 <ShowTimeRange />
-                <TimeRangeContextProvider>
-                  <ShowTimeRange name="inner" />
-                </TimeRangeContextProvider>
+                <UrlStateProvider namespace="inner">
+                  <TimeRangeContextProvider>
+                    <ShowTimeRange name="inner" />
+                  </TimeRangeContextProvider>
+                </UrlStateProvider>
               </TimeRangeContextProvider>
             </UrlStateProvider>
           </BrowserRouter>
@@ -436,16 +443,10 @@ describe('TimeRangeContextProvider', () => {
       );
       selectLast1h('inner');
 
-      expect(queryParams()).toEqual({ from2: 'now-1h', to2: 'now' });
-    });
-
-    it('hands the keys back when a provider unmounts', () => {
-      renderScenarioWithProps();
-      cleanup();
-      renderScenarioWithProps();
-      selectLast1h();
-
-      expect(queryParams()).toEqual({ from: 'now-1h', to: 'now' });
+      expect(queryParams()).toEqual({
+        'inner-from': 'now-1h',
+        'inner-to': 'now',
+      });
     });
 
     it('adds a history entry for a range the user picked', () => {
@@ -537,11 +538,11 @@ describe('TimeRangeContextProvider', () => {
       expect(queryParams()).toEqual({});
     });
 
-    it('gives a nested provider its own time zone key', () => {
+    it('gives a namespaced provider its own time zone key', () => {
       renderScenarioWithProps();
       selectUtc('inner');
 
-      expect(queryParams()).toEqual({ timezone2: 'utc' });
+      expect(queryParams()).toEqual({ 'inner-timezone': 'utc' });
       expect(readTimeZone('inner')).toBe('utc');
       expect(readTimeZone()).toBe('browser');
     });

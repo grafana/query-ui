@@ -55,9 +55,8 @@ interface TimeRangeUrlState {
 }
 
 /**
- * The query-string keys the range and time zone sync to, before the registry
- * resolves conflicts. A provider nested inside another one syncs to
- * `from2`/`to2`/`timezone2`.
+ * The query-string keys the range and time zone sync to, with the namespace of
+ * any `UrlStateProvider` above in front.
  */
 const urlKeys = ['from', 'to', 'timezone'] as const;
 
@@ -100,9 +99,10 @@ export interface TimeRangeContextProviderProps {
  * With a `UrlStateProvider` mounted above, the raw range syncs to the `from`
  * and `to` query parameters, and the time zone to `timezone`: a range in the URL is what the provider mounts on,
  * changing the range adds a history entry for the new one, and going back to an
- * earlier entry moves the range with it. Nested providers sync to numbered
- * keys — `from2`/`to2` for the second one on the page — so an inner range never
- * overwrites the outer one.
+ * earlier entry moves the range with it. A nested provider syncs to the same
+ * keys as the outer one: wrap it in a `UrlStateProvider` with a `namespace`,
+ * such as `navigator-from`/`navigator-to`, so an inner range never overwrites
+ * the outer one.
  */
 export function TimeRangeContextProvider(props: TimeRangeContextProviderProps) {
   const parent = useContext(TimeRangeContext);
