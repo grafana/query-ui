@@ -26,8 +26,8 @@ export const SCRIPT_MODULES = {
   ],
   /** The panel grid, panels and data hooks, mapped to query-ui. */
   '@grafana/query-ui': [
-    'Grid',
-    'GridItem',
+    'GridPanelLayout',
+    'GridPanelLayoutItem',
     'Panel',
     'useQuery',
     'useTimeRange',
@@ -38,8 +38,8 @@ export type ScriptModuleName = keyof typeof SCRIPT_MODULES;
 
 /** The module exports that render through a host component. */
 export const HOST_COMPONENTS = [
-  'Grid',
-  'GridItem',
+  'GridPanelLayout',
+  'GridPanelLayoutItem',
   'Stack',
   'Box',
   'Text',

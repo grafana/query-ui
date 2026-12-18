@@ -9,7 +9,7 @@
  */
 export const serviceHealthScript = String.raw`import { useState } from '@grafana/react';
 import { Badge, Box, Button, RadioButtonGroup, Stack, Switch, Text } from '@grafana/ui';
-import { Grid, GridItem, Panel, useQuery } from '@grafana/query-ui';
+import { GridPanelLayout, GridPanelLayoutItem, Panel, useQuery } from '@grafana/query-ui';
 
 const SERVICES = ['checkout', 'payments', 'search', 'auth', 'catalog', 'shipping'];
 
@@ -137,7 +137,7 @@ export default function ServiceHealth() {
           <Text color="success">All services in {env} are healthy.</Text>
         </Box>
       ) : (
-        <Grid minColumnWidth={220} rowHeight={150}>
+        <GridPanelLayout minColumnWidth={220} rowHeight={150}>
           {visible.map((service) => (
             <Panel
               key={service}
@@ -161,7 +161,7 @@ export default function ServiceHealth() {
               }
             />
           ))}
-        </Grid>
+        </GridPanelLayout>
       )}
 
       {open.map((service) => (
@@ -220,8 +220,8 @@ function ServiceDetail({ service, env, health, errorRate, onClose }: ServiceDeta
         </Stack>
 
         {tab === 'latency' && (
-          <Grid columns={3} rowHeight={260}>
-            <GridItem colSpan={2}>
+          <GridPanelLayout columns={3} rowHeight={260}>
+            <GridPanelLayoutItem colSpan={2}>
               <Panel
                 viz="timeseries"
                 title={'Latency by instance: ' + service}
@@ -231,7 +231,7 @@ function ServiceDetail({ service, env, health, errorRate, onClose }: ServiceDeta
                 custom={{ fillOpacity: 10, lineWidth: 2 }}
                 thresholds={[{ value: null, color: 'green' }, { value: 400, color: 'red' }]}
               />
-            </GridItem>
+            </GridPanelLayoutItem>
             <Panel
               viz="bargauge"
               title="Current latency"
@@ -242,12 +242,12 @@ function ServiceDetail({ service, env, health, errorRate, onClose }: ServiceDeta
               thresholds={[{ value: null, color: 'green' }, { value: 250, color: 'orange' }, { value: 400, color: 'red' }]}
               options={{ displayMode: 'gradient', orientation: 'horizontal' }}
             />
-          </Grid>
+          </GridPanelLayout>
         )}
 
         {tab === 'errors' && (
-          <Grid columns={3} rowHeight={260}>
-            <GridItem colSpan={2}>
+          <GridPanelLayout columns={3} rowHeight={260}>
+            <GridPanelLayoutItem colSpan={2}>
               <Panel
                 viz="timeseries"
                 title={'Error rate: ' + service}
@@ -256,7 +256,7 @@ function ServiceDetail({ service, env, health, errorRate, onClose }: ServiceDeta
                 thresholds={ERROR_THRESHOLDS}
                 custom={{ fillOpacity: 25, drawStyle: 'bars' }}
               />
-            </GridItem>
+            </GridPanelLayoutItem>
             <Panel
               viz="gauge"
               title="Error budget used"
@@ -266,11 +266,11 @@ function ServiceDetail({ service, env, health, errorRate, onClose }: ServiceDeta
               max={10}
               thresholds={ERROR_THRESHOLDS}
             />
-          </Grid>
+          </GridPanelLayout>
         )}
 
         {tab === 'saturation' && (
-          <Grid columns={2} rowHeight={240}>
+          <GridPanelLayout columns={2} rowHeight={240}>
             <Panel
               viz="timeseries"
               title="CPU"
@@ -285,7 +285,7 @@ function ServiceDetail({ service, env, health, errorRate, onClose }: ServiceDeta
               query={{ scenarioId: 'random_walk', seriesCount: 3, alias: '__server_names', service, metric: 'memory', min: 0, max: 8, startValue: 3 }}
               unit="decgbytes"
             />
-          </Grid>
+          </GridPanelLayout>
         )}
 
         <Stack alignItems="center" gap={1} wrap>
@@ -326,10 +326,10 @@ function InstanceDetail({ service, instance, onClose }: { service: string; insta
             <Button variant="secondary" icon="times" fill="text" size="sm" onClick={onClose} />
           </Stack>
         </Stack>
-        <Grid columns={showRaw ? 2 : 1} rowHeight={220}>
+        <GridPanelLayout columns={showRaw ? 2 : 1} rowHeight={220}>
           <Panel viz="timeseries" title="Requests by region" query={query} unit="reqps" stack="normal" custom={{ fillOpacity: 30 }} />
           {showRaw && <Panel viz="table" title="Raw samples" query={query} />}
-        </Grid>
+        </GridPanelLayout>
       </Stack>
     </Box>
   );
