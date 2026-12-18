@@ -12,6 +12,7 @@ import { PanelGridLayoutDemoPage } from './pages/PanelGridLayoutDemoPage';
 import { QueryVariableDemoPage } from './pages/QueryVariableDemoPage';
 import { SinglePanelDemoPage } from './pages/SinglePanelDemoPage';
 import { SlowQueryDemoPage } from './pages/SlowQueryDemoPage';
+import { TimeZoneDemoPage } from './pages/TimeZoneDemoPage';
 import { VariablesDemoPage } from './pages/VariablesDemoPage';
 
 const queryClient = new QueryClient();
@@ -55,6 +56,7 @@ export function App() {
                 path="/data-transformer-demo"
                 element={<DataTransformerDemoPage />}
               />
+              <Route path="/panel-time-zone" element={<TimeZoneDemoPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </TimeRangeContextProvider>

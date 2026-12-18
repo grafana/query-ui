@@ -65,13 +65,14 @@ describe('useVizPanel isLoading', () => {
     expect(result.current.isLoading).toBe(true);
   });
 
-  it('is true before any data has arrived', () => {
+  it('should use the context zone while waiting for data', () => {
     const { result } = renderHook(
       () => useVizPanel({ vizConfig, data: undefined }),
       { wrapper: TimeRangeWrapper },
     );
 
     expect(result.current.isLoading).toBe(true);
+    expect(result.current.panelData).toMatchObject({ timeZone: 'utc' });
   });
 
   it('is false once the query is done', () => {
@@ -108,6 +109,97 @@ describe('useVizPanel isLoading', () => {
     );
 
     expect(result.current.isLoading).toBe(true);
+  });
+});
+
+describe('useVizPanel structureRev', () => {
+  beforeEach(() => {
+    // Without it the plugin defaults strip the unit from the field config.
+    // Registering twice throws, so a unit that is already there is left alone.
+    if (!standardFieldConfigEditorRegistry.getIfExists('unit')) {
+      standardFieldConfigEditorRegistry.register({
+        id: 'unit',
+        path: 'unit',
+        name: 'Unit',
+        process: (value: unknown) => value,
+        shouldApply: () => true,
+      } as unknown as FieldConfigPropertyItem);
+    }
+    mockPlugin(new PanelPlugin(() => null).useFieldConfig());
+  });
+
+  function dataWith(...fields: Array<{ name: string; values: number[] }>) {
+    return {
+      ...panelData(LoadingState.Done),
+      series: [
+        toDataFrame({
+          fields: fields.map((field) => ({ ...field, type: FieldType.number })),
+        }),
+      ],
+    };
+  }
+
+  function configWith(unit: string) {
+    return {
+      ...vizConfig,
+      fieldConfig: { defaults: { unit }, overrides: [] },
+    } as VizConfig;
+  }
+
+  // Only the panel data, typed as PanelData so structureRev can be read
+  // without first ruling out the branch for missing data
+  function renderPanel(data: PanelData, config = configWith('percent')) {
+    return renderHook(
+      (props: { data: PanelData; vizConfig: VizConfig }): PanelData =>
+        useVizPanel(props).panelData,
+      { wrapper: TimeRangeWrapper, initialProps: { data, vizConfig: config } },
+    );
+  }
+
+  it('keeps the structureRev when new values come in the same fields', () => {
+    const { result, rerender } = renderPanel(
+      dataWith({ name: 'cpu', values: [1] }),
+    );
+    const { series, structureRev } = result.current;
+
+    rerender({
+      data: dataWith({ name: 'cpu', values: [2] }),
+      vizConfig: configWith('percent'),
+    });
+
+    // GraphNG builds a new plot when there is no structureRev
+    expect(structureRev).toBeGreaterThan(0);
+    expect(result.current.series).not.toBe(series);
+    expect(result.current.structureRev).toBe(structureRev);
+  });
+
+  it('raises the structureRev when a field is added', () => {
+    const config = configWith('percent');
+    const { result, rerender } = renderPanel(
+      dataWith({ name: 'cpu', values: [1] }),
+      config,
+    );
+    const { structureRev = 0 } = result.current;
+
+    rerender({
+      data: dataWith(
+        { name: 'cpu', values: [1] },
+        { name: 'memory', values: [1] },
+      ),
+      vizConfig: config,
+    });
+
+    expect(result.current.structureRev).toBe(structureRev + 1);
+  });
+
+  it('raises the structureRev when the field config changes', () => {
+    const data = dataWith({ name: 'cpu', values: [1] });
+    const { result, rerender } = renderPanel(data);
+    const { structureRev = 0 } = result.current;
+
+    rerender({ data, vizConfig: configWith('bytes') });
+
+    expect(result.current.structureRev).toBe(structureRev + 1);
   });
 });
 

@@ -4,11 +4,15 @@ import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   type AbsoluteTimeRange,
   applyFieldOverrides,
+  compareArrayValues,
+  compareDataFrameStructures,
+  type DataFrame,
   dateTime,
   type FieldConfigSource,
   getDefaultTimeRange,
   getPanelOptionsWithDefaults,
   LoadingState,
+  type PanelData,
   type PanelPlugin,
   renderMarkdown,
 } from '@grafana/data';
@@ -99,7 +103,8 @@ export function useVizPanel(props: VizPanelProps) {
     [vizConfig],
   );
 
-  const { onChangeTimeRange: onChangeTimeRangeFromContext } = useTimeRange();
+  const { onChangeTimeRange: onChangeTimeRangeFromContext, timeZone } =
+    useTimeRange();
 
   const onChangeTimeRange = useCallback(
     (range: AbsoluteTimeRange) => {
@@ -125,7 +130,6 @@ export function useVizPanel(props: VizPanelProps) {
   }, [plugin, currentOptions, currentFieldConfig]);
 
   const rawFrames = rawData?.series;
-  const timeZone = rawData?.request?.timezone;
 
   // Apply field overrides to data frames
   const appliedFrames = useMemo(() => {
@@ -140,22 +144,24 @@ export function useVizPanel(props: VizPanelProps) {
       fieldConfigRegistry,
       replaceVariables,
       theme: config.theme2,
-      timeZone: timeZone,
+      timeZone,
     });
   }, [rawFrames, withDefaults.fieldConfig, timeZone, plugin, replaceVariables]);
 
-  const panelDataApplied = useMemo(() => {
+  const structureRev = useStructureRev(appliedFrames);
+
+  const panelDataApplied: PanelData = useMemo(() => {
     if (!rawData) {
       return {
         state: LoadingState.Loading,
         series: [],
         timeRange: getDefaultTimeRange(),
-        timeZone: 'browser',
+        timeZone,
       };
     }
 
-    return { ...rawData, series: appliedFrames };
-  }, [rawData, appliedFrames]);
+    return { ...rawData, series: appliedFrames, structureRev };
+  }, [rawData, appliedFrames, structureRev, timeZone]);
 
   // Show the loading state while the plugin is importing or the query is
   // running. Missing data counts as running, since panelDataApplied falls
@@ -185,11 +191,39 @@ export function useVizPanel(props: VizPanelProps) {
     fieldConfig: withDefaults.fieldConfig,
     panelOptions: withDefaults.options,
     panelData: panelDataApplied,
+    timeZone,
     onChangeTimeRange,
     onFieldConfigChange,
     onOptionsChange,
     replaceVariables,
   };
+}
+
+/**
+ * Counts the changes to the structure of the frames: their fields and the
+ * names, types, labels and config of those fields. GraphNG builds a new plot
+ * when this number changes, or when there is none, and otherwise gives the
+ * plot it has the new values.
+ */
+function useStructureRev(frames: DataFrame[]) {
+  const [structure, setStructure] = useState({ frames, rev: 1 });
+
+  if (structure.frames === frames) {
+    return structure.rev;
+  }
+
+  // Updating state during render, instead of in an effect, means the panel
+  // never renders new frames with the old number
+  const rev = compareArrayValues(
+    frames,
+    structure.frames,
+    compareDataFrameStructures,
+  )
+    ? structure.rev
+    : structure.rev + 1;
+  setStructure({ frames, rev });
+
+  return rev;
 }
 
 function usePanelPlugin(pluginId: string) {

@@ -8,7 +8,10 @@ import { getDataSourceSrv } from '@grafana/runtime';
 import { useAdhocFilters } from '../hooks/useAdhocFilters';
 import { TimeRangeContextProvider } from '../time/TimeRangeContext';
 import { AdHocFiltersCombobox } from './AdHocFiltersCombobox';
-import { AdhocFiltersProvider } from './AdhocFiltersContext';
+import {
+  AdhocFiltersProvider,
+  type AdhocFiltersProviderProps,
+} from './AdhocFiltersContext';
 import type { AdHocFilterWithLabels } from './filterModel';
 
 // The real modules pull browser-only code (uplot and friends) into jsdom.
@@ -78,7 +81,13 @@ function readFilterSummary(): string[] {
   );
 }
 
-function renderCombobox(initialFilters?: AdHocFilterWithLabels[]) {
+function renderCombobox(
+  initialFilters?: AdHocFilterWithLabels[],
+  providers: Pick<
+    AdhocFiltersProviderProps,
+    'getTagKeys' | 'getTagValues'
+  > = {},
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -89,6 +98,8 @@ function renderCombobox(initialFilters?: AdHocFilterWithLabels[]) {
         <AdhocFiltersProvider
           datasource={{ uid: 'fake' }}
           initialFilters={initialFilters}
+          getTagKeys={providers.getTagKeys}
+          getTagValues={providers.getTagValues}
         >
           <AdHocFiltersCombobox />
           <FiltersProbe />
@@ -524,6 +535,50 @@ describe('AdHocFiltersCombobox', () => {
       await user.click(retry);
 
       await expectOptions(['service', 'env']);
+    });
+  });
+  describe('custom tag providers', () => {
+    it("should list the keys from the provider's getTagKeys", async () => {
+      const user = renderCombobox(undefined, {
+        getTagKeys: async () => [{ text: 'custom' }],
+      });
+
+      await user.click(addInput());
+
+      await expectOptions(['custom']);
+    });
+
+    it('should not call the data source when getTagKeys is given', async () => {
+      const getTagKeys = vi.fn(async () => [{ text: 'custom' }]);
+      const user = renderCombobox(undefined, { getTagKeys });
+
+      await user.click(addInput());
+      await expectOptions(['custom']);
+
+      expect(datasource.getTagKeys).not.toHaveBeenCalled();
+      expect(getTagKeys).toHaveBeenCalledWith({
+        datasource,
+        options: expect.objectContaining({ filters: [] }),
+      });
+    });
+
+    it("should list the values from the provider's getTagValues", async () => {
+      const getTagValues = vi.fn(async () => ({
+        data: [{ text: 'custom-value' }],
+      }));
+      const user = renderCombobox(undefined, { getTagValues });
+
+      await user.click(addInput());
+      await expectOptions(['service', 'env']);
+      await user.keyboard('{Enter}');
+      await user.keyboard('{Enter}');
+
+      await expectOptions(['custom-value']);
+      expect(datasource.getTagValues).not.toHaveBeenCalled();
+      expect(getTagValues).toHaveBeenCalledWith({
+        datasource,
+        options: expect.objectContaining({ key: 'service', filters: [] }),
+      });
     });
   });
 });

@@ -1,6 +1,7 @@
 import { css } from '@emotion/css';
 import {
   type DataFrame,
+  dateTimeFormat,
   type Field,
   FieldType,
   getFieldDisplayName,
@@ -29,7 +30,13 @@ import { createFakePanelPluginMeta } from './pluginMeta';
  * field in a series as an inline SVG sparkline, just enough to see that
  * VizPanel received real data.
  */
-function FakeTimeSeriesPanel({ data, width, height }: PanelProps) {
+function FakeTimeSeriesPanel({
+  data,
+  width,
+  height,
+  timeRange,
+  timeZone,
+}: PanelProps) {
   const styles = useStyles2(getStyles);
 
   // How often VizPanel renders the panel plugin itself, for the e2e tests
@@ -39,7 +46,7 @@ function FakeTimeSeriesPanel({ data, width, height }: PanelProps) {
     return <div className={styles.message}>Loading…</div>;
   }
 
-  if (data.state === LoadingState.Error) {
+  if (data.state === LoadingState.Error && data.series.length === 0) {
     return (
       <div className={styles.message}>
         {data.error?.message ?? 'Query failed'}
@@ -52,6 +59,11 @@ function FakeTimeSeriesPanel({ data, width, height }: PanelProps) {
   }
 
   const series = getSeries(data.series);
+  const from = timeRange.from.valueOf();
+  const to = timeRange.to.valueOf();
+  const timeField = data.series[0].fields.find(
+    (field) => field.type === FieldType.time,
+  );
   const legendItems: VizLegendItem[] = series.map(({ name, field }) => ({
     label: name,
     fieldName: name,
@@ -67,7 +79,21 @@ function FakeTimeSeriesPanel({ data, width, height }: PanelProps) {
           .map(({ name, field }) => (
             <Sparkline key={name} name={name} field={field} />
           ))}
+        {timeZone !== 'browser' && from < to && (
+          <div className={styles.timeAxis} role="group" aria-label="Time axis">
+            {[from, (from + to) / 2, to].map((time) => (
+              <span key={time}>
+                {dateTimeFormat(time, { timeZone, format: 'HH:mm' })}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
+      {timeZone !== 'browser' && timeField && timeField.values.length > 0 && (
+        <small>
+          First sample: {timeField.display?.(timeField.values[0]).text}
+        </small>
+      )}
       {legendItems.length > 0 && (
         <VizLegend
           placement="bottom"
@@ -114,6 +140,7 @@ function Sparkline({ name, field }: Series) {
 
   const points = values
     .map((value, i) => {
+      // shortcut: assumes even sampling, use timestamp positions for irregular samples.
       const x = (i / Math.max(values.length - 1, 1)) * 100;
       const y = 100 - ((value - min) / span) * 100;
       return `${x},${y}`;
@@ -152,6 +179,14 @@ const getStyles = (theme: GrafanaTheme2) => ({
     flexDirection: 'column',
     minHeight: 0,
     padding: theme.spacing(1),
+  }),
+  timeAxis: css({
+    display: 'flex',
+    justifyContent: 'space-between',
+    borderTop: `1px solid ${theme.colors.border.weak}`,
+    paddingTop: theme.spacing(0.5),
+    fontSize: theme.typography.bodySmall.fontSize,
+    color: theme.colors.text.secondary,
   }),
   message: css({
     display: 'flex',

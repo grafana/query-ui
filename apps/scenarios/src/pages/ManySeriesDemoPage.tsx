@@ -1,4 +1,7 @@
+import { useState } from 'react';
+import { LoadingState } from '@grafana/data';
 import { useDataQuery, VizConfigBuilder, VizPanel } from '@grafana/query-ui';
+import { InlineSwitch, Stack } from '@grafana/ui';
 
 import { ScenarioPage } from '../components/ScenarioPage';
 import {
@@ -16,7 +19,8 @@ const fakeTimeSeriesViz = new VizConfigBuilder(
  * that series; clicking it again shows them all.
  */
 export function ManySeriesDemoPage() {
-  const data = useDataQuery({
+  const [simulateError, setSimulateError] = useState(false);
+  const { data } = useDataQuery({
     queries: [
       {
         refId: 'A',
@@ -27,26 +31,47 @@ export function ManySeriesDemoPage() {
     maxDataPoints: 30,
   });
 
+  const panelData =
+    simulateError && data
+      ? {
+          ...data,
+          state: LoadingState.Error,
+          errors: [
+            ...(data.errors ?? []),
+            { message: 'Too many series' },
+            { message: 'Query timed out' },
+          ],
+        }
+      : data;
+
   return (
     <ScenarioPage
       title="Many series demo"
       description="A panel with several series. Click a legend item to toggle series visibility."
     >
-      {/* VizPanel fills its parent, and PluginPage gives it no height */}
-      <div style={{ height: 400 }}>
-        <VizPanel
-          title="Random walk"
-          titleItems={
-            data.data && (
-              <span>
-                <em>{data.data.series.length} series returned</em>
-              </span>
-            )
-          }
-          vizConfig={fakeTimeSeriesViz}
-          data={data.data}
+      <Stack direction="column" gap={2}>
+        <InlineSwitch
+          label="Simulate query error"
+          showLabel
+          value={simulateError}
+          onChange={(event) => setSimulateError(event.currentTarget.checked)}
         />
-      </div>
+        {/* VizPanel fills its parent, and PluginPage gives it no height */}
+        <div style={{ height: 400 }}>
+          <VizPanel
+            title="Random walk"
+            titleItems={
+              data && (
+                <span>
+                  <em>{data.series.length} series returned</em>
+                </span>
+              )
+            }
+            vizConfig={fakeTimeSeriesViz}
+            data={panelData}
+          />
+        </div>
+      </Stack>
     </ScenarioPage>
   );
 }
