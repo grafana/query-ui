@@ -4,7 +4,15 @@ import type { ComponentType, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useDataQuery } from '@grafana/query-ui';
 import type * as GrafanaUI from '@grafana/ui';
-import { Badge, Box, Button, RadioButtonGroup, Stack } from '@grafana/ui';
+import {
+  Badge,
+  Box,
+  Button,
+  InlineSwitch,
+  RadioButtonGroup,
+  Stack,
+  Text,
+} from '@grafana/ui';
 
 import type { ScriptNode } from '../sandbox/api';
 import {
@@ -34,8 +42,10 @@ vi.mock('@grafana/ui', async (importOriginal) => {
     Badge: spy(ui.Badge),
     Box: spy(ui.Box),
     Button: spy(ui.Button),
+    InlineSwitch: spy(ui.InlineSwitch),
     RadioButtonGroup: spy(ui.RadioButtonGroup),
     Stack: spy(ui.Stack),
+    Text: spy(ui.Text),
   };
 });
 
@@ -261,6 +271,80 @@ describe('ScriptNodes', () => {
       });
       expect(lastProps(RadioButtonGroup)).toMatchObject({ size: undefined });
       expect(lastProps(Badge)).toMatchObject({ color: undefined });
+    });
+
+    it.each([
+      [
+        'Stack',
+        Stack,
+        {
+          direction: 'column-reverse',
+          rowGap: 2,
+          columnGap: 0.5,
+          wrap: 'wrap-reverse',
+          justifyContent: 'space-evenly',
+        },
+      ],
+      [
+        'Box',
+        Box,
+        {
+          margin: 1,
+          paddingX: 2,
+          display: 'flex',
+          backgroundColor: 'elevated',
+          borderColor: 'error',
+          boxShadow: 'z2',
+        },
+      ],
+      [
+        'Text',
+        Text,
+        {
+          variant: 'code',
+          weight: 'light',
+          color: 'maxContrast',
+          truncate: true,
+          textAlignment: 'center',
+        },
+      ],
+      [
+        'Button',
+        Button,
+        {
+          variant: 'accent',
+          size: 'xs',
+          iconPlacement: 'right',
+          fullWidth: true,
+        },
+      ],
+      ['Badge', Badge, { color: 'brand' }],
+      [
+        'RadioButtonGroup',
+        RadioButtonGroup,
+        { disabled: true, fullWidth: true },
+      ],
+      ['Switch', InlineSwitch, { disabled: true, invalid: true }],
+    ])(
+      'passes %s values that @grafana/ui accepts',
+      (type, component, props) => {
+        renderNodes([el(type, props, type === 'Text' ? ['x'] : [])]);
+
+        expect(lastProps(component)).toMatchObject(props);
+      },
+    );
+
+    it('drops disabled radio options that are not option values', () => {
+      renderNodes([
+        el('RadioButtonGroup', {
+          options: [],
+          disabledOptions: ['prod', { evil: true }, 2],
+        }),
+      ]);
+
+      expect(lastProps(RadioButtonGroup)).toMatchObject({
+        disabledOptions: ['prod', 2],
+      });
     });
   });
 });
