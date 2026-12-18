@@ -21,15 +21,9 @@ import { TimeNavigatorPanel } from './TimeNavigatorPanel';
 
 const hour = 60 * 60 * 1000;
 
-// jsdom has no ResizeObserver, which the navigator measures the plot with
-vi.stubGlobal(
-  'ResizeObserver',
-  class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  },
-);
+vi.mock('./usePlotArea', () => ({
+  usePlotArea: () => ({ left: 0, top: 0, width: 400, height: 100 }),
+}));
 
 vi.mock('@grafana/runtime', () => ({
   config: { theme2: createTheme() },
@@ -75,8 +69,10 @@ vi.mock('@grafana/ui', () => ({
   },
   TimePickerTooltip: () => null,
   Tooltip: ({ children }: { children: ReactNode }) => children,
-  useStyles2: (getStyles: (theme: GrafanaTheme2) => unknown) =>
-    getStyles(createTheme()),
+  useStyles2: (
+    getStyles: (theme: GrafanaTheme2, color?: string) => unknown,
+    color?: string,
+  ) => getStyles(createTheme(), color),
 }));
 
 vi.mock('@grafana/ui/unstable', () => ({
@@ -152,13 +148,17 @@ function OuterRange() {
   return <span data-testid="outer">{`${from} to ${to}`}</span>;
 }
 
-function renderNavigator() {
+function renderNavigator(selectionColor?: string) {
   return render(
     <CacheProvider>
       <TimeRangeContextProvider initFrom="now-6h" initTo="now" timeZone="utc">
         <OuterRange />
         <TimeRangeContextProvider initFrom="now-24h" initTo="now">
-          <TimeNavigatorPanel title="Requests" data={data} />
+          <TimeNavigatorPanel
+            title="Requests"
+            data={data}
+            selectionColor={selectionColor}
+          />
         </TimeRangeContextProvider>
       </TimeRangeContextProvider>
     </CacheProvider>,
@@ -192,6 +192,25 @@ describe('TimeNavigatorPanel', () => {
 
     expect(screen.getByTestId('series').textContent).toBe('requests');
     expect(screen.getByRole('region', { name: 'Requests' })).toBeTruthy();
+  });
+
+  it('should use the theme light-blue by default', () => {
+    renderNavigator();
+    expect(screen.getByRole('slider', { name: 'Selection start' })).toHaveStyle(
+      {
+        backgroundColor:
+          createTheme().visualization.getColorByName('light-blue'),
+      },
+    );
+  });
+
+  it('should apply selectionColor to the handle', () => {
+    renderNavigator('rgb(255, 102, 0)');
+    expect(screen.getByRole('slider', { name: 'Selection start' })).toHaveStyle(
+      {
+        backgroundColor: 'rgb(255, 102, 0)',
+      },
+    );
   });
 
   it('asks for a provider of its own when it has none', () => {

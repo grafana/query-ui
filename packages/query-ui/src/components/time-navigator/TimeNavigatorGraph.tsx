@@ -17,6 +17,7 @@ export interface TimeNavigatorGraphProps {
   view: TimeRange;
   /** The time range the navigator selects. */
   selection: AbsoluteTimeRange;
+  selectionColor?: string;
   timeZone: string;
   height: number;
   onSelect: (range: AbsoluteTimeRange) => void;
@@ -32,6 +33,7 @@ export function TimeNavigatorGraph({
   panel,
   view,
   selection,
+  selectionColor,
   timeZone,
   height,
   onSelect,
@@ -92,6 +94,7 @@ export function TimeNavigatorGraph({
           area={area}
           view={viewRange}
           selection={selection}
+          selectionColor={selectionColor}
           timeZone={timeZone}
           onChange={onSelect}
           onShowSelection={onShowSelection}

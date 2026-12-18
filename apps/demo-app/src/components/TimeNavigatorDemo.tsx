@@ -16,7 +16,7 @@ import {
   VizConfigBuilder,
   VizPanel,
 } from '@grafana/query-ui';
-import { Stack, Text } from '@grafana/ui';
+import { ColorPicker, InlineField, Stack, Text } from '@grafana/ui';
 import React, { useMemo, useState } from 'react';
 
 import { PageWrapper } from './PageWrapper';
@@ -99,6 +99,7 @@ interface RequestsNavigatorProps {
  * the range selected in it.
  */
 function RequestsNavigator({ rawFrameContent, incidents }: RequestsNavigatorProps) {
+  const [selectionColor, setSelectionColor] = useState<string>();
   const [ds, loading] = useInterpolator('${ds}');
   const { data } = useDataQuery({
     enabled: !loading,
@@ -118,7 +119,18 @@ function RequestsNavigator({ rawFrameContent, incidents }: RequestsNavigatorProp
   const annotations = useAnnotationQuery({ query, enabled: !loading });
   const panelData = useApplyAnnotations(data, annotations.data);
 
-  return <TimeNavigatorPanel title="Requests" data={panelData} />;
+  return (
+    <>
+      <InlineField label="Selection color" style={{ alignItems: 'center' }}>
+        <ColorPicker
+          color={selectionColor ?? 'light-blue'}
+          enableNamedColors
+          onChange={(color) => setSelectionColor(color === 'light-blue' ? undefined : color)}
+        />
+      </InlineField>
+      <TimeNavigatorPanel title="Requests" data={panelData} selectionColor={selectionColor} />
+    </>
+  );
 }
 
 interface DemoPanelProps {
