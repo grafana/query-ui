@@ -8,6 +8,7 @@ import {
 } from '@grafana/data';
 import {
   TimeRangeContextProvider,
+  UrlStateProvider,
   VizConfigBuilder,
   VizPanel,
 } from '@grafana/query-ui';
@@ -59,26 +60,28 @@ export function TimeZoneDemoPage() {
   const [tokyo, setTokyo] = useState(false);
 
   return (
-    <TimeRangeContextProvider
-      cacheKey="panel-time-zone"
-      initFrom={from}
-      initTo={to}
-      timeZone={tokyo ? 'Asia/Tokyo' : 'utc'}
-    >
-      <ScenarioPage
-        title="Panel time zone"
-        description="View the same samples in UTC or Tokyo, regardless of the original request’s time zone."
-        showTimeControls={false}
+    <UrlStateProvider namespace="tz">
+      <TimeRangeContextProvider
+        cacheKey="panel-time-zone"
+        initFrom={from}
+        initTo={to}
+        timeZone={tokyo ? 'Asia/Tokyo' : 'utc'}
       >
-        <Checkbox
-          label="Show Tokyo time"
-          value={tokyo}
-          onChange={(event) => setTokyo(event.currentTarget.checked)}
-        />
-        <div style={{ height: 300 }}>
-          <VizPanel title="Fixed samples" vizConfig={vizConfig} data={data} />
-        </div>
-      </ScenarioPage>
-    </TimeRangeContextProvider>
+        <ScenarioPage
+          title="Panel time zone"
+          description="View the same samples in UTC or Tokyo, regardless of the original request’s time zone."
+          showTimeControls={false}
+        >
+          <Checkbox
+            label="Show Tokyo time"
+            value={tokyo}
+            onChange={(event) => setTokyo(event.currentTarget.checked)}
+          />
+          <div style={{ height: 300 }}>
+            <VizPanel title="Fixed samples" vizConfig={vizConfig} data={data} />
+          </div>
+        </ScenarioPage>
+      </TimeRangeContextProvider>
+    </UrlStateProvider>
   );
 }

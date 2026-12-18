@@ -89,8 +89,9 @@ export interface AdhocFiltersProviderProps {
   initialFilters?: AdHocFilterWithLabels[];
   baseFilters?: AdHocFilterWithLabels[];
   /**
-   * The query-string key the filters sync to, before the registry resolves
-   * conflicts. Read once, on mount. Defaults to `var-filters`.
+   * The query-string key the filters sync to, with the namespace of any
+   * `UrlStateProvider` above in front. Read once, on mount. Defaults to
+   * `var-filters`.
    */
   urlKey?: string;
   /**
@@ -145,9 +146,9 @@ function sameUrlValue(
  * With a `UrlStateProvider` mounted above, the filters sync to the `urlKey`
  * query parameter: filters in the URL are what the provider mounts on (they
  * replace `initialFilters`), changing the filters adds a history entry, and
- * going back to an earlier entry restores its filters. A nested provider that
- * asks for the same key gets a numbered one, like `var-filters2`, so an inner
- * set never overwrites the outer one.
+ * going back to an earlier entry restores its filters. Two providers with the
+ * same `urlKey` share it: give a nested one a `urlKey` of its own, or wrap it in
+ * a `UrlStateProvider` with a `namespace`, so it never overwrites the outer one.
  *
  * Each filter is a parameter of its own, like Grafana Scenes writes them:
  * `?var-filters=env|=|prod&var-filters=region|!=|eu`. A label follows its key
@@ -164,7 +165,7 @@ export function AdhocFiltersProvider({
   applyMode = 'auto',
   children,
 }: AdhocFiltersProviderProps) {
-  // Read once, like the keys `useUrlState` claims.
+  // Read once, like the keys `useUrlState` syncs.
   const [claimedUrlKey] = useState(urlKey);
   const [urlState, updateUrlState] = useUrlState<
     Record<string, string[] | undefined>

@@ -7,6 +7,7 @@ import {
   TimeRangeContextPicker,
   TimeRangeContextProvider,
   TimeRangeRefresh,
+  UrlStateProvider,
   useAnnotationQuery,
   useApplyAnnotations,
   useDataQuery,
@@ -62,9 +63,11 @@ export function TimeNavigatorDemo() {
           </Stack>
           {showNavigator && (
             <>
-              <TimeRangeContextProvider initFrom="now-2d" initTo="now" cacheKey="time-navigator">
-                <RequestsNavigator rawFrameContent={data.requests} incidents={data.incidents} />
-              </TimeRangeContextProvider>
+              <UrlStateProvider namespace="navigator">
+                <TimeRangeContextProvider initFrom="now-2d" initTo="now" cacheKey="time-navigator">
+                  <RequestsNavigator rawFrameContent={data.requests} incidents={data.incidents} />
+                </TimeRangeContextProvider>
+              </UrlStateProvider>
               <Text element="p" color="secondary" variant="bodySmall">
                 The navigator shows two days of requests, with four incidents marked as annotations: a traffic surge, an
                 outage, a slow degradation and a bot scan. Drag across one to see it in the panels below. Drag the

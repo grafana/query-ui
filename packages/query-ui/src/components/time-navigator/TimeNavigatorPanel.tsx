@@ -56,13 +56,16 @@ export interface TimeNavigatorPanelProps {
  * it selects for. The inner provider holds the navigator's own time range: the
  * hooks below it query that range, and the header buttons move and zoom it.
  * The graph pans the range from the x axis and zooms it out on a double-click.
- * With a `UrlStateProvider` above, the navigator's range syncs to the next free
- * pair of url keys, such as `from2`/`to2`.
+ * With a `UrlStateProvider` above, wrap the navigator's provider in one with a
+ * `namespace`, so its range syncs to keys of its own, such as
+ * `navigator-from`/`navigator-to`, instead of the outer range's.
  *
  * ```tsx
- * <TimeRangeContextProvider initFrom="now-7d" cacheKey="requests-navigator">
- *   <RequestsNavigator />
- * </TimeRangeContextProvider>
+ * <UrlStateProvider namespace="navigator">
+ *   <TimeRangeContextProvider initFrom="now-7d" cacheKey="requests-navigator">
+ *     <RequestsNavigator />
+ *   </TimeRangeContextProvider>
+ * </UrlStateProvider>
  *
  * function RequestsNavigator() {
  *   const { data } = useDataQuery({ queries });
