@@ -1,10 +1,24 @@
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { rangeUtil } from '@grafana/data';
+import { config } from '@grafana/runtime';
 import { RefreshPicker } from '@grafana/ui';
 
 import { dataQueryKey } from '../hooks/useDataQuery';
 import { useTimeRange } from '../hooks/useTimeRange';
+import { useUrlState } from '../url/UrlStateContext';
+import {
+  defaultRefreshIntervals,
+  getAllowedIntervals,
+  resolveRefreshInterval,
+} from './refreshIntervals';
+
+export interface TimeRangeRefreshProps {
+  /** Intervals to offer. Defaults to 5s to 1d. */
+  intervals?: string[];
+  /** Hides intervals below this. Defaults to the instance's `min_refresh_interval`. Use `0s` for none. */
+  minRefreshInterval?: string;
+}
 
 /**
  * Refresh button with an auto-refresh interval picker. While any data query is
@@ -12,16 +26,36 @@ import { useTimeRange } from '../hooks/useTimeRange';
  * `QueryClientProvider` above it. Auto refresh pauses while the browser tab is
  * hidden and refreshes once when it is shown again. It is off in the Grafana
  * image renderer.
+ *
+ * The interval is synced to the `refresh` url key. A url interval that isn't
+ * offered rounds down to the closest one that is.
  */
-export function TimeRangeRefresh() {
+export function TimeRangeRefresh({
+  intervals = defaultRefreshIntervals,
+  minRefreshInterval = config.minRefreshInterval,
+}: TimeRangeRefreshProps = {}) {
   const ctx = useTimeRange();
   const queryClient = useQueryClient();
-  const [interval, setInterval] = useState('');
+  const [urlState, setUrlState] = useUrlState<{ refresh?: string }>([
+    'refresh',
+  ]);
   const isLoading = useIsFetching({ queryKey: [dataQueryKey] }) > 0;
   const { onRefresh } = ctx;
 
   // Set when a timer tick is skipped because the tab is hidden.
   const missedTick = useRef(false);
+
+  const allowed = useMemo(
+    () => getAllowedIntervals({ intervals, minInterval: minRefreshInterval }),
+    [intervals, minRefreshInterval],
+  );
+
+  // The rounded value isn't written back to the url: it's used as is, and the
+  // next change the user makes writes it.
+  const interval = resolveRefreshInterval({
+    value: urlState.refresh,
+    intervals: allowed,
+  });
 
   useEffect(() => {
     if (!interval || isImageRenderer()) {
@@ -64,15 +98,21 @@ export function TimeRangeRefresh() {
     }
   }, [isLoading, queryClient, onRefresh]);
 
+  const onIntervalChanged = useCallback(
+    (next: string) => setUrlState({ refresh: next || undefined }),
+    [setUrlState],
+  );
+
   return (
     <RefreshPicker
       value={interval}
+      intervals={allowed}
       isOnCanvas
       isLoading={isLoading}
       text="Refresh"
       loadingText="Cancel"
       onRefresh={onClick}
-      onIntervalChanged={setInterval}
+      onIntervalChanged={onIntervalChanged}
     />
   );
 }

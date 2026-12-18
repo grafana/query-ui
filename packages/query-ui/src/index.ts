@@ -77,7 +77,10 @@ export {
   TimeRangeContextProvider,
 } from './time/TimeRangeContext';
 export { TimeRangeContextPicker } from './time/TimeRangeContextPicker';
-export { TimeRangeRefresh } from './time/TimeRangeRefresh';
+export {
+  TimeRangeRefresh,
+  type TimeRangeRefreshProps,
+} from './time/TimeRangeRefresh';
 export {
   type UrlStateContextValue as UrlState,
   UrlStateContext,
