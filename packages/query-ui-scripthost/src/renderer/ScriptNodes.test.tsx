@@ -334,6 +334,30 @@ describe('ScriptNodes', () => {
       },
     );
 
+    it('passes responsive Stack and Box values', () => {
+      renderNodes([
+        el('Stack', {
+          direction: { xs: 'column', md: 'row' },
+          gap: { xs: 1, lg: 3 },
+          wrap: { xs: true, md: 'nowrap' },
+        }),
+        el('Box', {
+          padding: { xs: 1, md: 2, xl: 'huge' },
+          display: { xs: 'none', md: 'flex' },
+        }),
+      ]);
+
+      expect(lastProps(Stack)).toMatchObject({
+        direction: { xs: 'column', md: 'row' },
+        gap: { xs: 1, lg: 3 },
+        wrap: { xs: true, md: 'nowrap' },
+      });
+      expect(lastProps(Box)).toMatchObject({
+        padding: { xs: 1, md: 2 },
+        display: { xs: 'none', md: 'flex' },
+      });
+    });
+
     it('drops disabled radio options that are not option values', () => {
       renderNodes([
         el('RadioButtonGroup', {

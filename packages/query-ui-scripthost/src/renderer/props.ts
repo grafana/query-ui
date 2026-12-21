@@ -41,6 +41,39 @@ export function color(value: unknown): string | undefined {
   return s && /^(#[0-9a-f]{3,8}|[a-z][a-z-]*)$/i.test(s) ? s : undefined;
 }
 
+const BREAKPOINTS = ['sm', 'md', 'lg', 'xl', 'xxl'] as const;
+
+type Breakpoint = 'xs' | (typeof BREAKPOINTS)[number];
+
+/** A value, or @grafana/ui's responsive form of it. */
+export type Responsive<T> = T | ({ xs: T } & Partial<Record<Breakpoint, T>>);
+
+/**
+ * Reads a value, or @grafana/ui's responsive form `{ xs, sm, md, lg, xl, xxl }`,
+ * with `read`. The responsive form needs a valid `xs`; other breakpoints with
+ * invalid values are dropped.
+ */
+export function responsive<T>(
+  value: unknown,
+  read: (v: unknown) => T | undefined,
+): Responsive<T> | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return read(value);
+  }
+  const xs = read((value as RawProps).xs);
+  if (xs === undefined) {
+    return undefined;
+  }
+  const out: { xs: T } & Partial<Record<Breakpoint, T>> = { xs };
+  for (const bp of BREAKPOINTS) {
+    const v = read((value as RawProps)[bp]);
+    if (v !== undefined) {
+      out[bp] = v;
+    }
+  }
+  return out;
+}
+
 export function isFnRef(value: unknown): value is { $fn: string } {
   return (
     typeof value === 'object' &&

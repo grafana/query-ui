@@ -24,6 +24,7 @@ import {
   isNodesRef,
   num,
   oneOf,
+  responsive,
   str,
   toDataQuery,
   type RawProps,
@@ -108,6 +109,21 @@ function spacing(value: unknown): ThemeSpacingTokens | undefined {
     : undefined;
 }
 
+function responsiveSpacing(value: unknown) {
+  return responsive(value, spacing);
+}
+
+function responsiveOneOf<T extends string>(
+  value: unknown,
+  allowed: readonly T[],
+) {
+  return responsive(value, (v) => oneOf(v, allowed));
+}
+
+function responsiveNum(value: unknown, min: number, max: number) {
+  return responsive(value, (v) => num(v, min, max));
+}
+
 function icon(value: unknown) {
   return isIconName(value) ? value : undefined;
 }
@@ -176,17 +192,17 @@ function GridItemHost({ props, children }: HostProps) {
 function StackHost({ props, children }: HostProps) {
   return (
     <Stack
-      direction={oneOf(props.direction, DIRECTION)}
-      gap={spacing(props.gap)}
-      rowGap={spacing(props.rowGap)}
-      columnGap={spacing(props.columnGap)}
-      alignItems={oneOf(props.alignItems, ALIGN)}
-      justifyContent={oneOf(props.justifyContent, JUSTIFY)}
-      wrap={
-        bool(props.wrap) ??
-        oneOf(props.wrap, ['nowrap', 'wrap', 'wrap-reverse'] as const)
-      }
-      grow={num(props.grow, 0, 10)}
+      direction={responsiveOneOf(props.direction, DIRECTION)}
+      gap={responsiveSpacing(props.gap)}
+      rowGap={responsiveSpacing(props.rowGap)}
+      columnGap={responsiveSpacing(props.columnGap)}
+      alignItems={responsiveOneOf(props.alignItems, ALIGN)}
+      justifyContent={responsiveOneOf(props.justifyContent, JUSTIFY)}
+      wrap={responsive(
+        props.wrap,
+        (v) => bool(v) ?? oneOf(v, ['nowrap', 'wrap', 'wrap-reverse'] as const),
+      )}
+      grow={responsiveNum(props.grow, 0, 10)}
     >
       {children}
     </Stack>
@@ -196,46 +212,49 @@ function StackHost({ props, children }: HostProps) {
 function BoxHost({ props, children }: HostProps) {
   return (
     <Box
-      margin={spacing(props.margin)}
-      marginX={spacing(props.marginX)}
-      marginY={spacing(props.marginY)}
-      marginTop={spacing(props.marginTop)}
-      marginBottom={spacing(props.marginBottom)}
-      marginLeft={spacing(props.marginLeft)}
-      marginRight={spacing(props.marginRight)}
-      padding={spacing(props.padding)}
-      paddingX={spacing(props.paddingX)}
-      paddingY={spacing(props.paddingY)}
-      paddingTop={spacing(props.paddingTop)}
-      paddingBottom={spacing(props.paddingBottom)}
-      paddingLeft={spacing(props.paddingLeft)}
-      paddingRight={spacing(props.paddingRight)}
-      gap={spacing(props.gap)}
-      direction={oneOf(props.direction, DIRECTION)}
-      alignItems={oneOf(props.alignItems, ALIGN)}
-      justifyContent={oneOf(props.justifyContent, JUSTIFY)}
-      display={oneOf(props.display, [
+      margin={responsiveSpacing(props.margin)}
+      marginX={responsiveSpacing(props.marginX)}
+      marginY={responsiveSpacing(props.marginY)}
+      marginTop={responsiveSpacing(props.marginTop)}
+      marginBottom={responsiveSpacing(props.marginBottom)}
+      marginLeft={responsiveSpacing(props.marginLeft)}
+      marginRight={responsiveSpacing(props.marginRight)}
+      padding={responsiveSpacing(props.padding)}
+      paddingX={responsiveSpacing(props.paddingX)}
+      paddingY={responsiveSpacing(props.paddingY)}
+      paddingTop={responsiveSpacing(props.paddingTop)}
+      paddingBottom={responsiveSpacing(props.paddingBottom)}
+      paddingLeft={responsiveSpacing(props.paddingLeft)}
+      paddingRight={responsiveSpacing(props.paddingRight)}
+      gap={responsiveSpacing(props.gap)}
+      direction={responsiveOneOf(props.direction, DIRECTION)}
+      alignItems={responsiveOneOf(props.alignItems, ALIGN)}
+      justifyContent={responsiveOneOf(props.justifyContent, JUSTIFY)}
+      display={responsiveOneOf(props.display, [
         'flex',
         'block',
         'inline',
         'inline-block',
         'none',
       ] as const)}
-      backgroundColor={oneOf(props.backgroundColor, [
+      backgroundColor={responsiveOneOf(props.backgroundColor, [
         'primary',
         'secondary',
         'canvas',
         'elevated',
         ...STATUS,
       ] as const)}
-      borderStyle={oneOf(props.borderStyle, ['solid', 'dashed'] as const)}
-      borderColor={oneOf(props.borderColor, [
+      borderStyle={responsiveOneOf(props.borderStyle, [
+        'solid',
+        'dashed',
+      ] as const)}
+      borderColor={responsiveOneOf(props.borderColor, [
         'weak',
         'medium',
         'strong',
         ...STATUS,
       ] as const)}
-      borderRadius={oneOf(props.borderRadius, [
+      borderRadius={responsiveOneOf(props.borderRadius, [
         'default',
         'sm',
         'md',
@@ -243,8 +262,8 @@ function BoxHost({ props, children }: HostProps) {
         'pill',
         'circle',
       ] as const)}
-      boxShadow={oneOf(props.boxShadow, ['z1', 'z2', 'z3'] as const)}
-      grow={num(props.grow, 0, 10)}
+      boxShadow={responsiveOneOf(props.boxShadow, ['z1', 'z2', 'z3'] as const)}
+      grow={responsiveNum(props.grow, 0, 10)}
     >
       {children}
     </Box>
