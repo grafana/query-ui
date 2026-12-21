@@ -296,6 +296,72 @@ describe('ScriptSandbox', () => {
     });
   });
 
+  describe('memoized values', () => {
+    it('recomputes useMemo and useCallback only when deps change', async () => {
+      const { sandbox, logs } = await load(`
+        export default function D() {
+          const [n, setN] = useState(0);
+          const [other, setOther] = useState(0);
+          const doubled = useMemo(() => { console.log('memo'); return n * 2; }, [n]);
+          const onClick = useCallback(() => setN(n + 1), [n]);
+          const [first] = useState(() => onClick);
+          return (
+            <Stack>
+              <Text>{doubled + ' ' + (first === onClick)}</Text>
+              <Button onClick={onClick}>n</Button>
+              <Button onClick={() => setOther(other + 1)}>other</Button>
+            </Stack>
+          );
+        }
+      `);
+      const label = () =>
+        textOf(
+          findElements(sandbox.render(hostContext).tree, 'Text')[0]!.children,
+        );
+
+      const [bumpN, bumpOther] = findElements(
+        sandbox.render(hostContext).tree,
+        'Button',
+      );
+      sandbox.invoke(handlerId(bumpOther, 'onClick'), []);
+      const same = label();
+      sandbox.invoke(handlerId(bumpN, 'onClick'), []);
+      const changed = label();
+
+      expect(same).toBe('0 true');
+      expect(changed).toBe('2 false');
+      expect(logs.map(([, m]) => m)).toEqual(['memo', 'memo']);
+    });
+
+    it('recomputes useMemo on every render without deps', async () => {
+      const { sandbox, logs } = await load(`
+        export default function D() {
+          useMemo(() => console.log('memo'));
+          return null;
+        }
+      `);
+
+      sandbox.render(hostContext);
+      sandbox.render(hostContext);
+
+      expect(logs).toHaveLength(2);
+    });
+
+    it.each([
+      ['useMemo(5)', 'useMemo takes a function'],
+      [
+        'useCallback(() => 1, 5)',
+        'useCallback takes an array of dependencies, or none',
+      ],
+    ])('rejects %s', async (call, message) => {
+      const { sandbox } = await load(`
+        export default function D() { ${call}; return null; }
+      `);
+
+      expect(renderError(sandbox).message).toContain(message);
+    });
+  });
+
   describe('queries', () => {
     it('records queries under an order-independent key and returns host results', async () => {
       const { sandbox } = await load(`
