@@ -465,8 +465,8 @@ importers:
         specifier: 6.2.1
         version: 6.2.1(esbuild@0.28.2)(rollup@4.62.4)(supports-color@10.2.2)
       rollup-plugin-node-externals:
-        specifier: 9.0.1
-        version: 9.0.1(rollup@4.62.4)(vite@8.2.6(@types/node@25.9.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.0))
+        specifier: 9.0.3
+        version: 9.0.3(rollup@4.62.4)(vite@8.2.6(@types/node@25.9.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.0))
       typescript:
         specifier: npm:@typescript/typescript6@^6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -6597,8 +6597,8 @@ packages:
       esbuild: '>=0.18.0'
       rollup: ^1.20.0 || ^2.0.0 || ^3.0.0 || ^4.0.0
 
-  rollup-plugin-node-externals@9.0.1:
-    resolution: {integrity: sha512-Yp91CX1ebDA8s4+BY7bOOdhF8VRR1XAKnSsHeVhYg4DW4MRXPsF4F2FnSsN9ghJgFhHl3L1uyK7A9NA/SF4Zgw==}
+  rollup-plugin-node-externals@9.0.3:
+    resolution: {integrity: sha512-El0PkbfdCmusJV+CfSDMxkWoG47rA4o4Wt43kslHK/F79YtWH/jc3H/AEZSZj2e7DuDvn4qHwMzbxJOUuhsGlA==}
     engines: {node: '>= 24'}
     peerDependencies:
       rollup: ^4.0.0
@@ -14894,7 +14894,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  rollup-plugin-node-externals@9.0.1(rollup@4.62.4)(vite@8.2.6(@types/node@25.9.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.0)):
+  rollup-plugin-node-externals@9.0.3(rollup@4.62.4)(vite@8.2.6(@types/node@25.9.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.0)):
     optionalDependencies:
       rollup: 4.62.4
       vite: 8.2.6(@types/node@25.9.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.103.1)(terser@5.51.2)(tsx@4.23.16)(yaml@2.9.0)
