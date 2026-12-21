@@ -28,6 +28,9 @@ export const DEFAULT_LIMITS: SandboxLimits = {
   invokeMs: 50,
 };
 
+/** How many times in a row a render may change state before the sandbox stops it. */
+export const MAX_RENDER_PASSES = 25;
+
 export class ScriptError extends Error {
   constructor(
     message: string,
@@ -120,14 +123,31 @@ export class ScriptSandbox {
     return sandbox;
   }
 
+  /**
+   * Renders until the render and its effects stop changing state, within one
+   * time budget, and returns the last output. Its handlers then take effect.
+   */
   render(hostContext: ScriptHostContext): ScriptRenderOutput {
-    const json = this.call(
-      '__render',
-      [JSON.stringify(hostContext)],
-      this.limits.renderMs,
-      'render',
-    );
-    return JSON.parse(String(json));
+    const contextJson = JSON.stringify(hostContext);
+    const ms = this.limits.renderMs;
+    return this.withDeadline(ms, () => {
+      for (let pass = 1; ; pass++) {
+        const json = this.callInBudget('__render', [contextJson], 'render', ms);
+        const { settled, ...output } = JSON.parse(
+          String(json),
+        ) as ScriptRenderOutput & { settled: boolean };
+        if (settled) {
+          this.callInBudget('__commit', [], 'render', ms);
+          return output;
+        }
+        if (pass === MAX_RENDER_PASSES) {
+          throw new ScriptError(
+            `The script changed state on each of ${MAX_RENDER_PASSES} renders in a row. Give useEffect the dependencies it reads, so it runs only when they change.`,
+            'render',
+          );
+        }
+      }
+    });
   }
 
   /** Calls a handler the script passed as a prop. Returns true when the script changed state. */
@@ -187,11 +207,25 @@ export class ScriptSandbox {
     ms: number,
     phase: ScriptError['phase'],
   ): unknown {
+    return this.withDeadline(ms, () =>
+      this.callInBudget(name, args, phase, ms),
+    );
+  }
+
+  /** Calls into the VM under the deadline already set; `ms` is for the error message. */
+  private callInBudget(
+    name: string,
+    args: string[],
+    phase: ScriptError['phase'],
+    ms: number,
+  ): unknown {
     const fn = this.context.getProp(this.context.global, name);
     const argHandles = args.map((a) => this.context.newString(a));
     try {
-      const result = this.withDeadline(ms, () =>
-        this.context.callFunction(fn, this.context.undefined, ...argHandles),
+      const result = this.context.callFunction(
+        fn,
+        this.context.undefined,
+        ...argHandles,
       );
       return this.unwrap(result, phase, ms);
     } finally {

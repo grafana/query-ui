@@ -4,6 +4,7 @@ import { findElements, handlerId, textOf } from '../test/helpers';
 import { SCRIPT_MODULES, type ScriptQueryResult } from './api';
 import {
   DEFAULT_LIMITS,
+  MAX_RENDER_PASSES,
   ScriptError,
   type SandboxLimits,
   ScriptSandbox,
@@ -292,6 +293,172 @@ describe('ScriptSandbox', () => {
 
       expect(() => sandbox.invoke(handlerId(button, 'onClick'), [])).toThrow(
         /useState can only be called while a component renders/,
+      );
+    });
+  });
+
+  describe('effects', () => {
+    it('renders again until effects stop changing state', async () => {
+      const { sandbox } = await load(`
+        export default function D() {
+          const [n, setN] = useState(0);
+          useEffect(() => { if (n < 3) setN(n + 1); });
+          return <Text>{'n=' + n}</Text>;
+        }
+      `);
+
+      expect(textOf(sandbox.render(hostContext).tree)).toBe('n=3');
+    });
+
+    it('renders again when state changes while rendering', async () => {
+      const { sandbox } = await load(`
+        export default function D() {
+          const [n, setN] = useState(0);
+          if (n < 3) setN(n + 1);
+          return <Text>{'n=' + n}</Text>;
+        }
+      `);
+
+      expect(textOf(sandbox.render(hostContext).tree)).toBe('n=3');
+    });
+
+    it('runs cleanups before effects, children before parents, and only when deps change', async () => {
+      const { sandbox, logs } = await load(`
+        function Child({ n }) {
+          useEffect(() => { console.log('child ' + n); return () => console.log('child cleanup ' + n); }, [n]);
+          return null;
+        }
+        export default function D() {
+          const [n, setN] = useState(0);
+          const [other, setOther] = useState(0);
+          useEffect(() => { console.log('parent ' + n); return () => console.log('parent cleanup ' + n); }, [n]);
+          return (
+            <Stack>
+              <Child n={n} />
+              <Button onClick={() => setN(n + 1)}>n</Button>
+              <Button onClick={() => setOther(other + 1)}>other</Button>
+            </Stack>
+          );
+        }
+      `);
+      const messages = () => logs.splice(0).map(([, m]) => m);
+
+      const [bumpN, bumpOther] = findElements(
+        sandbox.render(hostContext).tree,
+        'Button',
+      );
+      expect(messages()).toEqual(['child 0', 'parent 0']);
+
+      sandbox.invoke(handlerId(bumpOther, 'onClick'), []);
+      sandbox.render(hostContext);
+      expect(messages()).toEqual([]);
+
+      sandbox.invoke(handlerId(bumpN, 'onClick'), []);
+      sandbox.render(hostContext);
+      expect(messages()).toEqual([
+        'child cleanup 0',
+        'parent cleanup 0',
+        'child 1',
+        'parent 1',
+      ]);
+    });
+
+    it('runs cleanups when a component unmounts', async () => {
+      const { sandbox, logs } = await load(`
+        function Child() {
+          useEffect(() => () => console.log('unmounted'), []);
+          return null;
+        }
+        export default function D() {
+          const [show, setShow] = useState(true);
+          return <Stack>{show && <Child />}<Button onClick={() => setShow(false)}>hide</Button></Stack>;
+        }
+      `);
+
+      const button = findElements(
+        sandbox.render(hostContext).tree,
+        'Button',
+      )[0];
+      sandbox.invoke(handlerId(button, 'onClick'), []);
+      sandbox.render(hostContext);
+
+      expect(logs).toEqual([['log', 'unmounted']]);
+    });
+
+    it('stops a render whose effects never settle', async () => {
+      const { sandbox } = await load(`
+        export default function D() {
+          const [n, setN] = useState(0);
+          useEffect(() => setN(n + 1));
+          return null;
+        }
+      `);
+
+      expect(renderError(sandbox).message).toBe(
+        `The script changed state on each of ${MAX_RENDER_PASSES} renders in a row. Give useEffect the dependencies it reads, so it runs only when they change.`,
+      );
+    });
+
+    it('gives all render passes one time budget', async () => {
+      // Each pass takes 20ms, so 25 passes would fit 25 budgets of 100ms but not one.
+      const { sandbox } = await load(`
+        export default function D() {
+          const [n, setN] = useState(0);
+          useEffect(() => {
+            const end = Date.now() + 20;
+            while (Date.now() < end) {}
+            setN(n + 1);
+          });
+          return null;
+        }
+      `);
+
+      expect(renderError(sandbox).message).toBe(
+        'Script ran longer than its 100ms budget and was stopped',
+      );
+    });
+
+    it("returns only the settled render's queries", async () => {
+      const { sandbox } = await load(`
+        export default function D() {
+          const [env, setEnv] = useState('staging');
+          useEffect(() => setEnv('prod'), []);
+          useQuery({ expr: 'up', env });
+          return null;
+        }
+      `);
+
+      expect(Object.values(sandbox.render(hostContext).queries)).toEqual([
+        { expr: 'up', env: 'prod' },
+      ]);
+    });
+
+    it("keeps the last render's handlers when an effect throws", async () => {
+      const { sandbox } = await load(`
+        export default function D() {
+          const [count, setCount] = useState(0);
+          useEffect(() => { if (count === 1) throw new Error('effect failed'); });
+          return count === 0 ? <Button onClick={() => setCount((c) => c + 1)}>add</Button> : null;
+        }
+      `);
+
+      const add = handlerId(
+        findElements(sandbox.render(hostContext).tree, 'Button')[0],
+        'onClick',
+      );
+      sandbox.invoke(add, []);
+
+      expect(renderError(sandbox).message).toContain('effect failed');
+      expect(sandbox.invoke(add, [])).toBe(true);
+    });
+
+    it('rejects a useEffect without a function', async () => {
+      const { sandbox } = await load(`
+        export default function D() { useEffect(5); return null; }
+      `);
+
+      expect(renderError(sandbox).message).toContain(
+        'useEffect takes a function',
       );
     });
   });
