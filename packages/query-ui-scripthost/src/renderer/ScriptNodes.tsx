@@ -113,11 +113,15 @@ function icon(value: unknown) {
 }
 
 const ALIGN = [
+  'stretch',
   'flex-start',
   'flex-end',
   'center',
   'baseline',
-  'stretch',
+  'start',
+  'end',
+  'self-start',
+  'self-end',
 ] as const;
 const JUSTIFY = [
   'flex-start',
@@ -125,7 +129,15 @@ const JUSTIFY = [
   'center',
   'space-between',
   'space-around',
+  'space-evenly',
+  'stretch',
+  'start',
+  'end',
+  'left',
+  'right',
 ] as const;
+const DIRECTION = ['row', 'row-reverse', 'column', 'column-reverse'] as const;
+const STATUS = ['error', 'success', 'warning', 'info'] as const;
 
 function GridHost({ props, children }: HostProps) {
   const columns = num(props.columns, 1, 12);
@@ -164,11 +176,16 @@ function GridItemHost({ props, children }: HostProps) {
 function StackHost({ props, children }: HostProps) {
   return (
     <Stack
-      direction={oneOf(props.direction, ['row', 'column'] as const) ?? 'row'}
-      gap={spacing(props.gap) ?? 1}
+      direction={oneOf(props.direction, DIRECTION)}
+      gap={spacing(props.gap)}
+      rowGap={spacing(props.rowGap)}
+      columnGap={spacing(props.columnGap)}
       alignItems={oneOf(props.alignItems, ALIGN)}
       justifyContent={oneOf(props.justifyContent, JUSTIFY)}
-      wrap={bool(props.wrap)}
+      wrap={
+        bool(props.wrap) ??
+        oneOf(props.wrap, ['nowrap', 'wrap', 'wrap-reverse'] as const)
+      }
       grow={num(props.grow, 0, 10)}
     >
       {children}
@@ -179,17 +196,44 @@ function StackHost({ props, children }: HostProps) {
 function BoxHost({ props, children }: HostProps) {
   return (
     <Box
+      margin={spacing(props.margin)}
+      marginX={spacing(props.marginX)}
+      marginY={spacing(props.marginY)}
+      marginTop={spacing(props.marginTop)}
+      marginBottom={spacing(props.marginBottom)}
+      marginLeft={spacing(props.marginLeft)}
+      marginRight={spacing(props.marginRight)}
       padding={spacing(props.padding)}
+      paddingX={spacing(props.paddingX)}
+      paddingY={spacing(props.paddingY)}
+      paddingTop={spacing(props.paddingTop)}
+      paddingBottom={spacing(props.paddingBottom)}
+      paddingLeft={spacing(props.paddingLeft)}
+      paddingRight={spacing(props.paddingRight)}
+      gap={spacing(props.gap)}
+      direction={oneOf(props.direction, DIRECTION)}
+      alignItems={oneOf(props.alignItems, ALIGN)}
+      justifyContent={oneOf(props.justifyContent, JUSTIFY)}
+      display={oneOf(props.display, [
+        'flex',
+        'block',
+        'inline',
+        'inline-block',
+        'none',
+      ] as const)}
       backgroundColor={oneOf(props.backgroundColor, [
         'primary',
         'secondary',
         'canvas',
+        'elevated',
+        ...STATUS,
       ] as const)}
       borderStyle={oneOf(props.borderStyle, ['solid', 'dashed'] as const)}
       borderColor={oneOf(props.borderColor, [
         'weak',
         'medium',
         'strong',
+        ...STATUS,
       ] as const)}
       borderRadius={oneOf(props.borderRadius, [
         'default',
@@ -199,6 +243,7 @@ function BoxHost({ props, children }: HostProps) {
         'pill',
         'circle',
       ] as const)}
+      boxShadow={oneOf(props.boxShadow, ['z1', 'z2', 'z3'] as const)}
       grow={num(props.grow, 0, 10)}
     >
       {children}
@@ -207,6 +252,13 @@ function BoxHost({ props, children }: HostProps) {
 }
 
 const TEXT_VARIANTS = [
+  'xxl',
+  'xl',
+  'lg',
+  'md',
+  'base',
+  'sm',
+  'code',
   'h1',
   'h2',
   'h3',
@@ -237,13 +289,27 @@ function TextHost({ props, children }: HostProps) {
         'primary',
         'secondary',
         'disabled',
-        'error',
-        'success',
-        'warning',
-        'info',
+        'link',
+        'maxContrast',
+        ...STATUS,
       ] as const)}
-      weight={oneOf(props.weight, ['regular', 'medium', 'bold'] as const)}
+      weight={oneOf(props.weight, [
+        'light',
+        'regular',
+        'medium',
+        'bold',
+      ] as const)}
       italic={bool(props.italic)}
+      truncate={bool(props.truncate)}
+      tabular={bool(props.tabular)}
+      textAlignment={oneOf(props.textAlignment, [
+        'left',
+        'right',
+        'center',
+        'justify',
+        'start',
+        'end',
+      ] as const)}
     >
       <>{children}</>
     </Text>
@@ -257,6 +323,7 @@ const BADGE_COLORS = [
   'orange',
   'purple',
   'darkgrey',
+  'brand',
 ] as const;
 type BadgeColor = (typeof BADGE_COLORS)[number];
 
@@ -279,12 +346,15 @@ function ButtonHost({ props, children, childCount }: HostProps) {
       variant={oneOf(props.variant, [
         'primary',
         'secondary',
+        'accent',
         'destructive',
         'success',
       ] as const)}
       fill={oneOf(props.fill, ['solid', 'outline', 'text'] as const)}
-      size={oneOf(props.size, ['sm', 'md', 'lg'] as const)}
+      size={oneOf(props.size, ['xs', 'sm', 'md', 'lg'] as const)}
       icon={icon(props.icon)}
+      iconPlacement={oneOf(props.iconPlacement, ['left', 'right'] as const)}
+      fullWidth={bool(props.fullWidth)}
       tooltip={str(props.tooltip)}
       // Icon-only buttons need a name for screen readers; the tooltip is the closest one.
       aria-label={childCount === 0 ? str(props.tooltip) : undefined}
@@ -298,6 +368,10 @@ function ButtonHost({ props, children, childCount }: HostProps) {
 }
 
 type OptionValue = string | number;
+
+function isOptionValue(value: unknown): value is OptionValue {
+  return typeof value === 'string' || typeof value === 'number';
+}
 
 function RadioButtonGroupHost({ props }: HostProps) {
   const onChange = useHandler<[OptionValue]>(props.onChange);
@@ -327,6 +401,13 @@ function RadioButtonGroupHost({ props }: HostProps) {
           : undefined
       }
       size={oneOf(props.size, ['sm', 'md'] as const)}
+      disabled={bool(props.disabled)}
+      disabledOptions={
+        Array.isArray(props.disabledOptions)
+          ? props.disabledOptions.slice(0, 20).filter(isOptionValue)
+          : undefined
+      }
+      fullWidth={bool(props.fullWidth)}
       onChange={(v) => onChange?.(v)}
     />
   );
@@ -339,6 +420,8 @@ function SwitchHost({ props }: HostProps) {
       label={str(props.label, 80)}
       showLabel={Boolean(props.label)}
       value={bool(props.value) ?? false}
+      disabled={bool(props.disabled)}
+      invalid={bool(props.invalid)}
       onChange={(e) => onChange?.(e.currentTarget.checked)}
     />
   );
