@@ -54,7 +54,7 @@
     "handlebars": "4.7.10",
     "http-server": "^14.1.1",
     "jsdom": "30.0.1",
-    "prettier": "3.9.6",
+    "prettier": "3.10.3",
     "svgo": "4.1.0",
     "tsx": "4.23.16",
     "turbo": "2.10.10",
