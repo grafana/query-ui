@@ -139,34 +139,25 @@ const JUSTIFY = [
 const DIRECTION = ['row', 'row-reverse', 'column', 'column-reverse'] as const;
 const STATUS = ['error', 'success', 'warning', 'info'] as const;
 
-function GridHost({ props, children }: HostProps) {
-  const columns = num(props.columns, 1, 12);
-  const minColumnWidth = num(props.minColumnWidth, 120, 1200) ?? 360;
-  const rowHeight = num(props.rowHeight, 60, 1200) ?? 300;
+function GridPanelLayoutHost({ props, children }: HostProps) {
   return (
     <GridPanelLayout
-      templateColumns={
-        columns
-          ? `repeat(${Math.round(columns)}, minmax(0, 1fr))`
-          : `repeat(auto-fit, minmax(${minColumnWidth}px, 1fr))`
-      }
-      autoRows={`${rowHeight}px`}
-      rowGap={num(props.gap, 0, 6) ?? 1}
-      columnGap={num(props.gap, 0, 6) ?? 1}
-      md={{ templateColumns: '1fr' }}
+      columns={num(props.columns, 1, 12)}
+      minColumnWidth={num(props.minColumnWidth, 120, 1200)}
+      rowHeight={num(props.rowHeight, 60, 1200)}
+      gap={num(props.gap, 0, 6)}
+      fillHeight={bool(props.fillHeight)}
     >
       {children}
     </GridPanelLayout>
   );
 }
 
-function GridItemHost({ props, children }: HostProps) {
-  const colSpan = num(props.colSpan, 1, 12);
-  const rowSpan = num(props.rowSpan, 1, 12);
+function GridPanelLayoutItemHost({ props, children }: HostProps) {
   return (
     <GridPanelLayoutItem
-      gridColumn={colSpan ? `span ${Math.round(colSpan)}` : undefined}
-      gridRow={rowSpan ? `span ${Math.round(rowSpan)}` : undefined}
+      colSpan={num(props.colSpan, 1, 12)}
+      rowSpan={num(props.rowSpan, 1, 12)}
     >
       {children}
     </GridPanelLayoutItem>
@@ -450,14 +441,14 @@ function PanelHost({ props }: HostProps) {
     />
   );
 
-  // In a Grid the cell sets the height; elsewhere the script has to give one.
+  // In a GridPanelLayout the cell sets the height; elsewhere the script has to give one.
   const height = num(props.height, 80, 1200);
   return height ? <div style={{ height }}>{panel}</div> : panel;
 }
 
 const HOST_RENDERERS: Record<string, (props: HostProps) => ReactNode> = {
-  Grid: GridHost,
-  GridItem: GridItemHost,
+  GridPanelLayout: GridPanelLayoutHost,
+  GridPanelLayoutItem: GridPanelLayoutItemHost,
   Stack: StackHost,
   Box: BoxHost,
   Text: TextHost,
