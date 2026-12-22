@@ -9,6 +9,7 @@ import {
   num,
   oneOf,
   pickPrimitives,
+  responsive,
   str,
   toDataQuery,
 } from './props';
@@ -72,6 +73,28 @@ describe('prop readers', () => {
 
     expect(picked).toEqual({ colorMode: 'background', textMode: 0 });
     expect(pickPrimitives('nope', ['a'])).toEqual({});
+  });
+});
+
+describe('responsive', () => {
+  const read = (v: unknown) => num(v, 0, 10);
+
+  it('reads a plain value', () => {
+    expect(responsive(2, read)).toBe(2);
+    expect(responsive('2', read)).toBeUndefined();
+  });
+
+  it('keeps valid breakpoints and drops the rest', () => {
+    expect(responsive({ xs: 1, md: 4, lg: 'x', huge: 3 }, read)).toEqual({
+      xs: 1,
+      md: 4,
+    });
+  });
+
+  it('needs a valid xs', () => {
+    expect(responsive({ md: 4 }, read)).toBeUndefined();
+    expect(responsive({ xs: 'x', md: 4 }, read)).toBeUndefined();
+    expect(responsive([1, 2], read)).toBeUndefined();
   });
 });
 
