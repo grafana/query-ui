@@ -9,6 +9,11 @@ import { HOST_COMPONENTS, SCRIPT_MODULES } from './api';
  * onto allowlisted React components, so nothing created in here ever reaches
  * the DOM directly.
  *
+ * Effects run at the end of `__render`, children's before their parents',
+ * with cleanups first. `__render` reports whether the render or its effects
+ * changed state, and the host renders again until it doesn't. Handler ids from
+ * a render take effect when the host calls `__commit`.
+ *
  * Functions found in props become `{ $fn: id }` references. The host calls
  * `__invoke(id, argsJson)` when the user interacts, then renders again if the
  * script changed state.
@@ -42,6 +47,8 @@ export const PRELUDE = `
   var visited = null;
   var current = null;
   var handlers = new Map();
+  var nextHandlers = new Map();
+  var pendingEffects = [];
   var queryResults = new Map();
   var queryRequests = {};
   var dirty = false;
@@ -81,12 +88,28 @@ export const PRELUDE = `
     return false;
   }
 
+  function checkHookArgs(name, fn, deps) {
+    if (typeof fn !== 'function') throw new Error(name + ' takes a function');
+    if (deps !== undefined && !Array.isArray(deps)) throw new Error(name + ' takes an array of dependencies, or none');
+  }
+
+  runtime.useEffect = function (fn, deps) {
+    assertInRender('useEffect');
+    checkHookArgs('useEffect', fn, deps);
+    var slots = current.slots;
+    var i = current.index++;
+    if (!(i in slots)) slots[i] = { $$effect: true, ran: false, deps: undefined, cleanup: undefined };
+    var effect = slots[i];
+    if (!effect.ran || depsChanged(effect.deps, deps)) {
+      current.effects.push({ effect: effect, fn: fn, deps: deps && deps.slice() });
+    }
+  };
+
   // useMemo calls fn again only when its deps change, or on every render
   // without deps. useCallback is useMemo of the function itself.
   function memo(name, fn, deps) {
     assertInRender(name);
-    if (typeof fn !== 'function') throw new Error(name + ' takes a function');
-    if (deps !== undefined && !Array.isArray(deps)) throw new Error(name + ' takes an array of dependencies, or none');
+    checkHookArgs(name, fn, deps);
     var slots = current.slots;
     var i = current.index++;
     var slot = slots[i];
@@ -99,6 +122,12 @@ export const PRELUDE = `
 
   runtime.useMemo = function (fn, deps) { return memo('useMemo', fn, deps); };
   runtime.useCallback = function (fn, deps) { return memo('useCallback', fn, deps); };
+
+  function cleanUp(effect) {
+    var cleanup = effect.cleanup;
+    effect.cleanup = undefined;
+    if (typeof cleanup === 'function') cleanup();
+  }
 
   runtime.useQuery = function (query) {
     assertInRender('useQuery');
@@ -117,7 +146,7 @@ export const PRELUDE = `
 
   function serializeProp(value, path, depth) {
     if (typeof value === 'function') {
-      handlers.set(path, value);
+      nextHandlers.set(path, value);
       return { $fn: path };
     }
     if (value && value.$$el) {
@@ -164,7 +193,8 @@ export const PRELUDE = `
       visited.add(fullPath);
 
       var previous = current;
-      current = { slots: slots, index: 0 };
+      var effects = [];
+      current = { slots: slots, index: 0, effects: effects };
       var props = Object.assign({}, el.props, { children: el.children.length === 1 ? el.children[0] : el.children });
       var rendered;
       try {
@@ -173,6 +203,8 @@ export const PRELUDE = `
         current = previous;
       }
       resolveChildren([rendered], fullPath, depth + 1).forEach(function (n) { out.push(n); });
+      // After the children's, as in React.
+      effects.forEach(function (e) { pendingEffects.push(e); });
       return;
     }
 
@@ -238,14 +270,32 @@ export const PRELUDE = `
 
   g.__render = function (contextJson) {
     hostContext = JSON.parse(contextJson);
-    handlers = new Map();
+    nextHandlers = new Map();
+    pendingEffects = [];
     queryRequests = {};
     visited = new Set();
     dirty = false;
     nodeCount = 0;
     var tree = resolveChildren([h(Root, {})], '', 0);
-    hookStore.forEach(function (_, path) { if (!visited.has(path)) hookStore.delete(path); });
-    return JSON.stringify({ tree: tree, queries: queryRequests });
+    hookStore.forEach(function (slots, path) {
+      if (visited.has(path)) return;
+      hookStore.delete(path);
+      slots.forEach(function (slot) { if (slot && slot.$$effect) cleanUp(slot); });
+    });
+    // As in React, every cleanup runs before any effect.
+    var effects = pendingEffects;
+    pendingEffects = [];
+    effects.forEach(function (e) { cleanUp(e.effect); });
+    effects.forEach(function (e) {
+      e.effect.ran = true;
+      e.effect.deps = e.deps;
+      e.effect.cleanup = e.fn();
+    });
+    return JSON.stringify({ tree: tree, queries: queryRequests, settled: !dirty });
+  };
+
+  g.__commit = function () {
+    handlers = nextHandlers;
   };
 
   g.__invoke = function (id, argsJson) {
