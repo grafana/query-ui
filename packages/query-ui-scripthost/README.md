@@ -50,6 +50,7 @@ Scripts import from three modules, each named after the package its exports stan
 | Module              | Export                                   | What it does                                                                                                             |
 | ------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `@grafana/react`    | `useState(initial)`                      | Component state, as in React                                                                                             |
+|                     | `useMemo`, `useCallback`                 | Memoized values and functions, as in React                                                                               |
 |                     | `h`, `Fragment`                          | The JSX factory. JSX compiles to these, so scripts only import them to call `h` directly.                                |
 | `@grafana/ui`       | `Stack`, `Box`                           | Layout (`direction`, `gap`, `alignItems`, `justifyContent`, `wrap`, `grow`; `padding`, `borderStyle`, `backgroundColor`) |
 |                     | `Text`, `Badge`                          | Text and status labels                                                                                                   |

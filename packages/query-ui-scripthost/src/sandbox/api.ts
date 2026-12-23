@@ -12,8 +12,8 @@
  * doesn't rename them. Handlers still get plain values rather than events.
  */
 export const SCRIPT_MODULES = {
-  /** The JSX factory and component state. */
-  '@grafana/react': ['Fragment', 'h', 'useState'],
+  /** The JSX factory, component state and memoized values. */
+  '@grafana/react': ['Fragment', 'h', 'useCallback', 'useMemo', 'useState'],
   /** Layout, text and controls, each mapped to a Grafana UI component. */
   '@grafana/ui': [
     'Badge',

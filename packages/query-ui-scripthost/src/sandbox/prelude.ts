@@ -75,6 +75,31 @@ export const PRELUDE = `
     return [slots[i], setState];
   };
 
+  function depsChanged(before, after) {
+    if (before === undefined || after === undefined || before.length !== after.length) return true;
+    for (var i = 0; i < after.length; i++) if (!Object.is(before[i], after[i])) return true;
+    return false;
+  }
+
+  // useMemo calls fn again only when its deps change, or on every render
+  // without deps. useCallback is useMemo of the function itself.
+  function memo(name, fn, deps) {
+    assertInRender(name);
+    if (typeof fn !== 'function') throw new Error(name + ' takes a function');
+    if (deps !== undefined && !Array.isArray(deps)) throw new Error(name + ' takes an array of dependencies, or none');
+    var slots = current.slots;
+    var i = current.index++;
+    var slot = slots[i];
+    if (!slot || !slot.$$memo || depsChanged(slot.deps, deps)) {
+      slot = { $$memo: true, deps: deps && deps.slice(), value: name === 'useCallback' ? fn : fn() };
+      slots[i] = slot;
+    }
+    return slot.value;
+  }
+
+  runtime.useMemo = function (fn, deps) { return memo('useMemo', fn, deps); };
+  runtime.useCallback = function (fn, deps) { return memo('useCallback', fn, deps); };
+
   runtime.useQuery = function (query) {
     assertInRender('useQuery');
     var key = stableStringify(query);
