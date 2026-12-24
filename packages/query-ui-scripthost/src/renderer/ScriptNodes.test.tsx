@@ -358,6 +358,48 @@ describe('ScriptNodes', () => {
       });
     });
 
+    it.each([
+      ['Stack', Stack],
+      ['Box', Box],
+    ])('passes %s flex and size props', (type, component) => {
+      const props = {
+        grow: 1,
+        shrink: 0,
+        basis: '200px',
+        flex: '1 1 200px',
+        width: { xs: '100%', md: 40 },
+        minWidth: 10,
+        maxWidth: '80ch',
+        height: '50vh',
+        minHeight: 0,
+        maxHeight: 'none',
+      };
+      renderNodes([el(type, props)]);
+
+      expect(lastProps(component)).toMatchObject(props);
+    });
+
+    it.each([
+      ['Stack', Stack],
+      ['Box', Box],
+    ])('drops unsafe %s flex and size values', (type, component) => {
+      renderNodes([
+        el(type, {
+          width: 'calc(100% + 1px)',
+          height: { xs: '10px', md: '1px; position: fixed' },
+          basis: 'url(x)',
+          flex: '1 1 url(x)',
+        }),
+      ]);
+
+      expect(lastProps(component)).toMatchObject({
+        width: undefined,
+        basis: undefined,
+        flex: undefined,
+      });
+      expect(lastProps(component)).toHaveProperty('height', { xs: '10px' });
+    });
+
     it('drops disabled radio options that are not option values', () => {
       renderNodes([
         el('RadioButtonGroup', {

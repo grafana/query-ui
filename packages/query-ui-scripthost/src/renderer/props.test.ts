@@ -4,6 +4,9 @@ import type { ScriptQuery } from '../sandbox/api';
 import {
   bool,
   color,
+  cssSize,
+  flex,
+  flexBasis,
   isFnRef,
   isNodesRef,
   num,
@@ -52,6 +55,61 @@ describe('prop readers', () => {
   ])('color rejects %s', (value) => {
     expect(color(value)).toBeUndefined();
   });
+
+  it.each([20, '0', '320px', '12.5rem', '50%', '100vh', 'auto', 'fit-content'])(
+    'cssSize accepts %s',
+    (value) => {
+      expect(cssSize(value)).toBe(value);
+    },
+  );
+
+  it.each([
+    'calc(100% - 10px)',
+    'url(x)',
+    'var(--x)',
+    '10px; position: fixed',
+    '10px\n',
+    '-10px',
+    '99999px',
+    '10',
+    '',
+    true,
+  ])('cssSize rejects %j', (value) => {
+    expect(cssSize(value)).toBeUndefined();
+  });
+
+  it('cssSize clamps numbers', () => {
+    expect(cssSize(-1)).toBe(0);
+    expect(cssSize(1e9)).toBe(1000);
+  });
+
+  it.each(['auto', 'initial', '0', '50%', '200px'])(
+    'flexBasis accepts %s',
+    (value) => {
+      expect(flexBasis(value)).toBe(value);
+    },
+  );
+
+  it.each(['10rem', '200', 'calc(1px)', '1px;', 0])(
+    'flexBasis rejects %j',
+    (value) => {
+      expect(flexBasis(value)).toBeUndefined();
+    },
+  );
+
+  it.each([1, '1', '1 0', '0 1 auto', '1 1 200px', '0.5 1 50%'])(
+    'flex accepts %s',
+    (value) => {
+      expect(flex(value)).toBe(value);
+    },
+  );
+
+  it.each(['auto', '1 auto', '1 1 200px 1', '1  1', '1 1 url(x)', '1;', ''])(
+    'flex rejects %j',
+    (value) => {
+      expect(flex(value)).toBeUndefined();
+    },
+  );
 
   it('recognizes handler and node references', () => {
     expect(isFnRef({ $fn: '/i0#onClick' })).toBe(true);
