@@ -20,6 +20,9 @@ import {
 import type { ScriptNode, ScriptQuery } from '../sandbox/api';
 import {
   bool,
+  cssSize,
+  flex,
+  flexBasis,
   isFnRef,
   isNodesRef,
   num,
@@ -124,6 +127,22 @@ function responsiveNum(value: unknown, min: number, max: number) {
   return responsive(value, (v) => num(v, min, max));
 }
 
+/** @grafana/ui's flex and size props, which `Stack` and `Box` share. */
+function flexAndSize(props: RawProps) {
+  return {
+    grow: responsiveNum(props.grow, 0, 10),
+    shrink: responsiveNum(props.shrink, 0, 10),
+    basis: responsive(props.basis, flexBasis),
+    flex: responsive(props.flex, flex),
+    width: responsive(props.width, cssSize),
+    minWidth: responsive(props.minWidth, cssSize),
+    maxWidth: responsive(props.maxWidth, cssSize),
+    height: responsive(props.height, cssSize),
+    minHeight: responsive(props.minHeight, cssSize),
+    maxHeight: responsive(props.maxHeight, cssSize),
+  };
+}
+
 function icon(value: unknown) {
   return isIconName(value) ? value : undefined;
 }
@@ -193,7 +212,7 @@ function StackHost({ props, children }: HostProps) {
         props.wrap,
         (v) => bool(v) ?? oneOf(v, ['nowrap', 'wrap', 'wrap-reverse'] as const),
       )}
-      grow={responsiveNum(props.grow, 0, 10)}
+      {...flexAndSize(props)}
     >
       {children}
     </Stack>
@@ -254,7 +273,7 @@ function BoxHost({ props, children }: HostProps) {
         'circle',
       ] as const)}
       boxShadow={responsiveOneOf(props.boxShadow, ['z1', 'z2', 'z3'] as const)}
-      grow={responsiveNum(props.grow, 0, 10)}
+      {...flexAndSize(props)}
     >
       {children}
     </Box>

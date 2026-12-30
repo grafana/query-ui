@@ -41,6 +41,51 @@ export function color(value: unknown): string | undefined {
   return s && /^(#[0-9a-f]{3,8}|[a-z][a-z-]*)$/i.test(s) ? s : undefined;
 }
 
+const CSS_SIZE =
+  /^(0|\d{1,4}(\.\d{1,3})?(px|%|em|rem|ch|vw|vh)|auto|none|min-content|max-content|fit-content)$/;
+
+/**
+ * Theme spacing units as a number, as in @grafana/ui, or one plain CSS length
+ * or sizing keyword. Functions such as `calc()` and `url()` don't pass.
+ */
+export function cssSize(value: unknown): number | string | undefined {
+  const s = str(value, 32);
+  return s !== undefined && CSS_SIZE.test(s) ? s : num(value, 0, 1000);
+}
+
+export type FlexBasis = 'auto' | 'initial' | '0' | `${number}%` | `${number}px`;
+
+export function flexBasis(value: unknown): FlexBasis | undefined {
+  const s = str(value, 32);
+  return s && /^(auto|initial|0|\d{1,4}(\.\d{1,3})?(px|%))$/.test(s)
+    ? (s as FlexBasis)
+    : undefined;
+}
+
+export type Flex =
+  | number
+  | `${number}`
+  | `${number} ${number}`
+  | `${number} ${number} ${FlexBasis}`;
+
+/** A flex-grow number, or a `grow`, `grow shrink` or `grow shrink basis` string. */
+export function flex(value: unknown): Flex | undefined {
+  const s = str(value, 64);
+  if (s === undefined) {
+    return num(value, 0, 10);
+  }
+  const [grow, shrink, basis, ...rest] = s.split(' ');
+  const factor = (v?: string) =>
+    v === undefined || /^\d{1,2}(\.\d{1,3})?$/.test(v);
+  return grow !== undefined &&
+    factor(grow) &&
+    factor(shrink) &&
+    (basis === undefined || flexBasis(basis) !== undefined) &&
+    rest.length === 0
+    ? (s as Flex)
+    : undefined;
+}
+
 const BREAKPOINTS = ['sm', 'md', 'lg', 'xl', 'xxl'] as const;
 
 type Breakpoint = 'xs' | (typeof BREAKPOINTS)[number];

@@ -60,7 +60,7 @@ Scripts import from three modules, each named after the package its exports stan
 |                     | `useQuery(query)`                        | Reduced results for a query: `{ state, series: [{ name, labels, last, mean, min, max }] }`                               |
 |                     | `useTimeRange()`                         | The current time range as `{ from, to }` strings                                                                         |
 
-The `@grafana/ui` exports take the prop names, values and defaults of the components they're named after, so what you know about `@grafana/ui` applies to scripts too. They accept a subset of each component's props. `Stack` and `Box` layout props take a value or `@grafana/ui`'s responsive form, such as `gap={{ xs: 1, md: 2 }}`.
+The `@grafana/ui` exports take the prop names, values and defaults of the components they're named after, so what you know about `@grafana/ui` applies to scripts too. They accept a subset of each component's props. `Stack` and `Box` layout props take a value or `@grafana/ui`'s responsive form, such as `gap={{ xs: 1, md: 2 }}`. Both also take its flex and size props (`grow`, `shrink`, `basis`, `flex`, `width`, `minWidth`, `maxWidth`, `height`, `minHeight`, `maxHeight`). Sizes are numbers in theme spacing units, where `width={40}` is 320px, or plain CSS lengths such as `'50%'`; `calc()` and other CSS functions are dropped.
 
 `SCRIPT_MODULES` in `src/sandbox/api.ts` lists every export by module. The props each component accepts are in `src/renderer/ScriptNodes.tsx`.
 
